@@ -1,0 +1,16 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "rcd_erp", "rcd_erp.sqlproj", "{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
