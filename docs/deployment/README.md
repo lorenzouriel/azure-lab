@@ -25,8 +25,15 @@ dotnet build database/rcd.sln \
   -p:DSP=Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider
 ```
 
-That covers schema-level incompatibilities and stays enforced in CI. It does
-**not** see runtime or instance-level dependencies, which is most of the risk.
+That covers schema-level incompatibilities and stays enforced in CI. **As of
+the current schema it passes with zero errors**, so the nine tables, their
+indexes, the partition functions, the six views, the RLS predicate and the
+three maintenance procedures are all accepted at the Azure SQL Database
+schema level.
+
+That is a genuinely useful early result, but do not over-read it: the build
+does **not** see runtime or instance-level dependencies, which is where most
+of the risk lives.
 The assessment must separately cover:
 
 - SQL Server Agent jobs, `xp_cmdshell` and other extended procedures, CLR

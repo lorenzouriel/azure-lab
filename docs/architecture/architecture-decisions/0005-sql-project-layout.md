@@ -116,10 +116,10 @@ and `Storage/`, so the read-only API principal (API-003) and the fact-table
 partition functions each have an obvious home, and a reviewer moving between
 the two projects does not have to relearn the layout.
 
-**The project does not currently build** — see
-[../../../database/operational-erp/README.md](../../../database/operational-erp/README.md).
-That is a pre-existing break, not a consequence of this move: at the previous
-commit the build failed with six errors, and after the move it fails with one.
+**The project builds.** At the previous commit it failed with six errors, all
+caused by a data generator that was referenced but never committed; the move
+preserved that state, and the generator has since been removed from the
+project entirely.
 
 ## Validation
 

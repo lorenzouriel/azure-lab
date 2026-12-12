@@ -34,15 +34,11 @@ This project does not yet version releases — entries are grouped under
 - `rcd_erp.sqlproj` `DSP` is now overridable from the command line, so the
   project can be built against Azure SQL Database as a compatibility gate.
 
-### Known issues
+### Removed
 
-- **The data generator is missing.** `rcd_erp.sqlproj` references five
-  `generator.*` files that were never committed and are not in git history:
-  `Security/generator.sql`, `Functions/generator.fn_rand.sql`,
-  `Functions/generator.fn_id.sql`,
-  `StoredProcedures/generator.usp_seed.sql`,
-  `StoredProcedures/generator.usp_tick.sql`. Their `Build` items are
-  commented out, which removed five of the six build errors; the sixth remains
-  because `Security/roles.sql` still grants `EXECUTE ON SCHEMA::[generator]`.
-  There is currently no data loader.
-
+- **The data generator.** `rcd_erp.sqlproj` declared a `generator` schema with
+  `fn_rand`, `fn_id`, `usp_seed` and `usp_tick`, but none of those five files
+  was ever committed and none is in git history. The `Build` items, the
+  schema reference and the `GRANT EXECUTE ON SCHEMA::[generator]` in
+  `Security/roles.sql` have all been removed, which clears the last build
+  error. There is no data loader; DEV-008 is now build-from-scratch work.

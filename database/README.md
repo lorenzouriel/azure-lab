@@ -49,11 +49,9 @@ names — the convention is for people, not for the toolchain.
 
 ## Current state
 
-`operational-erp` **does not build.** One error:
+`operational-erp` builds. `data-warehouse` is an empty directory structure
+with no project file yet.
 
-    Security/roles.sql(32,26): SQL71501: Permission has an unresolved
-    reference to object [generator]
-
-This is pre-existing. At commit `5ab2e3f` the same project failed with six
-errors; the data generator was never committed. See
-[operational-erp/README.md](operational-erp/README.md#the-missing-data-generator).
+Neither database can be loaded with data: the project's data generator was
+never committed and has been removed. See
+[operational-erp/README.md](operational-erp/README.md#no-data-loader).

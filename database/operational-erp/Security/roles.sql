@@ -29,9 +29,6 @@ GO
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[human_resources] TO [rcd_loader];
 GO
 
-GRANT EXECUTE ON SCHEMA::[generator] TO [rcd_loader];
-GO
-
 CREATE ROLE [rcd_finance_admin];
 GO
 GRANT SELECT ON SCHEMA::[finance] TO [rcd_finance_admin];

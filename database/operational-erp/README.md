@@ -34,44 +34,29 @@ dotnet build ../rcd.sln \
   -p:DSP=Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider
 ```
 
-Run this as a separate required check in CI so a compatibility failure is
-distinguishable from an ordinary build break. It is the cheapest part of the
-assessment and the only part that stays enforced.
+**This currently passes** — a clean build against `SqlAzureV12` reports zero
+errors and zero warnings, so nothing in the schema as it stands is unsupported
+by Azure SQL Database. That is a real result, not an assumption, and it is
+worth re-checking on every change: run it as a separate required check in CI
+so a compatibility failure is distinguishable from an ordinary build break.
 
 It covers schema-level incompatibilities only. Runtime and instance-level
 dependencies — Agent jobs, linked servers, server logins, filesystem access —
 are invisible to it and are where most of the migration risk lives. See
 [../../docs/deployment/README.md](../../docs/deployment/README.md).
 
-## The missing data generator
+## No data loader
 
-`rcd_erp.sqlproj` references five files that were **never committed and are
-not in git history**:
+There is no way to load a dataset into this database. The project previously
+declared a `generator` schema with four objects — a seeded PRNG, an identifier
+function, an initial load procedure and an incremental one — but none of those
+files was ever committed, and none is in git history. They have now been
+removed from the project entirely, along with the `rcd_loader` grant that
+referenced the schema.
 
-    Security/generator.sql
-    Functions/generator.fn_rand.sql
-    Functions/generator.fn_id.sql
-    StoredProcedures/generator.usp_seed.sql
-    StoredProcedures/generator.usp_tick.sql
-
-Their `Build` items are commented out, so four of the five original errors are
-gone. One remains: `Security/roles.sql` line 32 grants
-`EXECUTE ON SCHEMA::[generator]`, and that schema no longer exists in the
-model.
-
-**Two ways to a green build**, both needing a decision rather than a guess:
-
-1. Restore the generator files, if a copy exists outside this repository, and
-   uncomment the `Build` items. This is the better outcome — the project
-   comments describe a reproducible in-database generator whose seeding is
-   exactly what DEV-008 needs, and whose definition cannot drift from the
-   schema it fills.
-2. Recreate `Security/generator.sql` as `CREATE SCHEMA [generator];` — every
-   other schema file in `Security/` is that one line — which fixes the build
-   but leaves no loader, since the four functions and procedures cannot be
-   reconstructed.
-
-Until then there is no way to load a lab dataset.
+If a lab dataset is needed, it has to be written from scratch. That work is
+tracked as DEV-008 — see
+[../../data-engineering/synthetic-data/](../../data-engineering/synthetic-data/).
 
 ## Notes for the migration
 

@@ -54,14 +54,14 @@ Needed where the subset is insufficient: volume for performance testing,
 scenarios that have not occurred in Production yet, and replacements for free
 text that cannot be masked (see [../data-masking/](../data-masking/)).
 
-**There was a generator for this, and it is missing.**
-`../../database/operational-erp/rcd_erp.sqlproj` declares a `generator` schema
-with `fn_rand`, `fn_id`, `usp_seed` and `usp_tick`, whose comments describe a
-reproducible in-database generator that replaced an earlier CSV-and-BULK-INSERT
-approach so the dataset definition could not drift from the schema it fills.
-None of those five files were ever committed.
+**There is no generator to build on.** The ERP project once declared a
+`generator` schema — a seeded PRNG, an identifier function, and seed and tick
+procedures — but those files were never committed and have been removed from
+the project. Nothing in the repository can produce a dataset today.
 
-If a copy exists outside the repository, it is the natural basis for DEV-008 —
-`fn_rand` is specifically what made a load reproducible, which is the property
-this requirement needs. See
-[../../database/operational-erp/README.md](../../database/operational-erp/README.md).
+So DEV-008 is build-from-scratch work, and the property worth preserving from
+the old design is the one its comments singled out: **reproducibility**. A
+seeded generator means the same seed yields the same dataset, which is what
+makes a Development bug reproducible and tells a data problem apart from a
+code problem. Decide early whether generation lives in the database — where it
+cannot drift from the schema it fills — or outside it.

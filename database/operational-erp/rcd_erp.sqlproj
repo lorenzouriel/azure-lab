@@ -73,8 +73,6 @@
     <Build Include="Security\maintenance.sql" />
     <Build Include="Security\reporting.sql" />
     <Build Include="Security\security.sql" />
-    <!-- Security\generator.sql is MISSING from the repository: it was never
-         committed. See the "Data generator" group below. -->
     <Build Include="Security\roles.sql" />
   </ItemGroup>
 
@@ -122,28 +120,6 @@
   <ItemGroup Label="Row-level security">
     <Build Include="Functions\security.fn_expense_access_predicate.sql" />
     <Build Include="Security\security.expense_access_policy.sql" />
-  </ItemGroup>
-
-  <!-- The data generator. It replaced a Python package that wrote nine CSV
-       files and a BULK INSERT procedure that read them back: the dataset's
-       definition now lives in the database it fills, so it cannot drift from
-       the schema, and nothing outside the engine has to be installed to load
-       a lab. generator.fn_rand is what makes a load reproducible.
-
-       ALL FIVE FILES ARE MISSING from the repository - they are referenced by
-       this project but were never committed, and they are not in git history.
-       The Build items are commented out so the project gets as far as model
-       validation; restore the files and uncomment them together. Until then
-       there is no data loader, and Security\roles.sql line 32 still grants
-       EXECUTE on the generator schema, which does not resolve - that is the
-       one remaining build error. -->
-  <ItemGroup Label="Data generator">
-    <!--
-    <Build Include="Functions\generator.fn_rand.sql" />
-    <Build Include="Functions\generator.fn_id.sql" />
-    <Build Include="StoredProcedures\generator.usp_seed.sql" />
-    <Build Include="StoredProcedures\generator.usp_tick.sql" />
-    -->
   </ItemGroup>
 
   <ItemGroup Label="Partition maintenance procedures">
