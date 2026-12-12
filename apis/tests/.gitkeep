@@ -1,0 +1,1 @@
+# API tests. Security tests (read-only enforcement, authz) are in ../../tests/security/.

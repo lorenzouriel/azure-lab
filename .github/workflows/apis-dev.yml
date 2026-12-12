@@ -1,0 +1,27 @@
+# apis-dev
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: pull request and push touching apis/**
+# Steps: build -> apis/tests/ -> tests/security/ (read-only enforcement,
+#   authorization) -> deploy to Development.
+# Technology is TBD (OD11), so the build steps cannot be written yet.
+# There is no apis-prod.yml in the structure - see README.md.
+name: apis-dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."

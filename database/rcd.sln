@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "rcd_erp", "rcd_erp.sqlproj", "{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}"
+Project("{42EA0DBD-9CF1-443E-919E-BE9C484E4577}") = "rcd_erp", "operational-erp\rcd_erp.sqlproj", "{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

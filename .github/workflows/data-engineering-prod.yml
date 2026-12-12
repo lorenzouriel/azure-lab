@@ -1,0 +1,26 @@
+# data-engineering-prod
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: default branch only, gated. Deploys the ADF-published ARM template
+#   to the Production factory (OPS-005).
+# The Production factory is NEVER authored in directly - a portal change there
+#   is invisible to this repository and will be overwritten by the next publish.
+name: data-engineering-prod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."

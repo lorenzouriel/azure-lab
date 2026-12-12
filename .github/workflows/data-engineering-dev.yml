@@ -1,0 +1,28 @@
+# data-engineering-dev
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: ADF publish from the collaboration branch, and pull requests
+#   touching data-engineering/**
+# The Development factory is the AUTHORING factory - this workflow validates
+#   what was authored there, it does not deploy into it.
+# NOTE: ADF Git integration owns the folder names under data-factory/.
+#   See data-engineering/data-factory/README.md before authoring.
+name: data-engineering-dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."
