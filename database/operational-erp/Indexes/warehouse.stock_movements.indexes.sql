@@ -2,7 +2,7 @@
 -- net-position query.
 CREATE NONCLUSTERED INDEX [IX_stock_sku_warehouse]
     ON [warehouse].[stock_movements] ([product_sku], [warehouse_id], [created_at])
-    INCLUDE ([signed_quantity], [extended_cost], [movement_type])
+    INCLUDE ([quantity], [signed_quantity], [extended_cost], [movement_type])
     ON [ps_month_dt2] ([created_at]);
 GO
 

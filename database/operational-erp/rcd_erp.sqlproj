@@ -70,6 +70,10 @@
     <Build Include="Security\warehouse.sql" />
     <Build Include="Security\manufacturing.sql" />
     <Build Include="Security\human_resources.sql" />
+    <Build Include="Security\master.sql" />
+    <Build Include="Security\sales.sql" />
+    <Build Include="Security\marketing.sql" />
+    <Build Include="Security\support.sql" />
     <Build Include="Security\maintenance.sql" />
     <Build Include="Security\reporting.sql" />
     <Build Include="Security\security.sql" />
@@ -81,11 +85,16 @@
     <Build Include="Storage\pf_month_date.sql" />
   </ItemGroup>
 
-  <!-- The nine tables. This list is the whole data model: these are exactly
-       the tables RCD Corp's ERP holds in SQL Server, and nothing else is
-       added to keep the lab's machinery company. No staging heaps, no archive
-       copies, no log tables. The load goes straight into these, and the
-       procedures report what they did by returning it. -->
+  <!-- Built first: the nine ERP tables hold foreign keys to these. -->
+  <ItemGroup Label="Reference tables">
+    <Build Include="Tables\master.customers.sql" />
+    <Build Include="Tables\finance.cards.sql" />
+    <Build Include="Tables\finance.accounts.sql" />
+    <Build Include="Tables\manufacturing.machines.sql" />
+  </ItemGroup>
+
+  <!-- The nine original ERP tables. The commerce tables follow in their own
+       group. -->
   <ItemGroup Label="The nine ERP tables">
     <Build Include="Tables\finance.transactions.sql" />
     <Build Include="Tables\finance.expenses.sql" />
@@ -99,6 +108,24 @@
     <Build Include="Tables\human_resources.performance_reviews.sql" />
   </ItemGroup>
 
+  <ItemGroup Label="Commerce platform tables (from rcd-corp PostgreSQL)">
+    <Build Include="Tables\master.suppliers.sql" />
+    <Build Include="Tables\master.products.sql" />
+    <Build Include="Tables\human_resources.employees.sql" />
+    <Build Include="Tables\master.stores.sql" />
+    <Build Include="Tables\master.warehouses.sql" />
+    <Build Include="Tables\sales.orders.sql" />
+    <Build Include="Tables\sales.order_items.sql" />
+    <Build Include="Tables\sales.payments.sql" />
+    <Build Include="Tables\finance.invoices.sql" />
+    <Build Include="Tables\marketing.campaigns.sql" />
+    <Build Include="Tables\marketing.leads.sql" />
+    <Build Include="Tables\support.tickets.sql" />
+    <Build Include="Tables\sales.returns.sql" />
+    <Build Include="Tables\warehouse.shipments.sql" />
+    <Build Include="Tables\warehouse.purchase_orders.sql" />
+  </ItemGroup>
+
   <ItemGroup Label="Indexes">
     <Build Include="Indexes\finance.transactions.indexes.sql" />
     <Build Include="Indexes\finance.expenses.indexes.sql" />
@@ -106,6 +133,13 @@
     <Build Include="Indexes\warehouse.stock_movements.indexes.sql" />
     <Build Include="Indexes\manufacturing.indexes.sql" />
     <Build Include="Indexes\human_resources.indexes.sql" />
+    <Build Include="Indexes\master.commerce.indexes.sql" />
+    <Build Include="Indexes\human_resources.commerce.indexes.sql" />
+    <Build Include="Indexes\sales.commerce.indexes.sql" />
+    <Build Include="Indexes\finance.commerce.indexes.sql" />
+    <Build Include="Indexes\marketing.commerce.indexes.sql" />
+    <Build Include="Indexes\support.commerce.indexes.sql" />
+    <Build Include="Indexes\warehouse.commerce.indexes.sql" />
   </ItemGroup>
 
   <ItemGroup Label="Views">

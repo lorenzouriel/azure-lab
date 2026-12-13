@@ -12,6 +12,14 @@ GRANT SELECT ON SCHEMA::[manufacturing] TO [rcd_reader];
 GO
 GRANT SELECT ON SCHEMA::[human_resources] TO [rcd_reader];
 GO
+GRANT SELECT ON SCHEMA::[master] TO [rcd_reader];
+GO
+GRANT SELECT ON SCHEMA::[sales] TO [rcd_reader];
+GO
+GRANT SELECT ON SCHEMA::[marketing] TO [rcd_reader];
+GO
+GRANT SELECT ON SCHEMA::[support] TO [rcd_reader];
+GO
 
 CREATE ROLE [rcd_analyst];
 GO
@@ -27,6 +35,14 @@ GO
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[manufacturing] TO [rcd_loader];
 GO
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[human_resources] TO [rcd_loader];
+GO
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[master] TO [rcd_loader];
+GO
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[sales] TO [rcd_loader];
+GO
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[marketing] TO [rcd_loader];
+GO
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[support] TO [rcd_loader];
 GO
 
 CREATE ROLE [rcd_finance_admin];
