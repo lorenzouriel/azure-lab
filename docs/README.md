@@ -3,6 +3,7 @@
 | Path | Contents |
 |---|---|
 | [prd/](prd/) | Requirement IDs, acceptance criteria, workstream status |
+| [epics/](epics/) | Delivery breakdown — 15 epics, 141 stories, traced to requirements |
 | [architecture/](architecture/) | Target architecture, by domain |
 | [architecture/architecture-decisions/](architecture/architecture-decisions/) | ADRs, one per decision |
 | [diagrams/](diagrams/) | Diagram sources and exports |

@@ -17,7 +17,7 @@ predates the Azure work. Nothing here has been deployed to Azure.
 
 | Path | Workstream | Contents |
 |---|---|---|
-| [docs/](docs/) | all | PRD, architecture, decisions, runbooks, operations |
+| [docs/](docs/) | all | PRD, epics and stories, architecture, decisions, runbooks |
 | [infrastructure/](infrastructure/) | WS01, WS04 | Infrastructure as Code, modules, environments, policy |
 | [database/operational-erp/](database/operational-erp/) | WS03 | **Source** ERP OLTP schema (SQL project, working) |
 | [database/data-warehouse/](database/data-warehouse/) | WS07 | Analytical star schema — facts, dimensions, CCI |
@@ -100,4 +100,9 @@ Still proposed, and nothing is built on it:
 - [ADR-0003](docs/architecture/architecture-decisions/0003-cicd-with-github-actions.md) — GitHub Actions for CI/CD. The remaining half of OD13, and it depends on where the repository is hosted. If the organization runs Azure DevOps, that is likely the better answer.
 
 See [docs/prd/workstreams.md](docs/prd/workstreams.md) for per-workstream
-status and entry criteria.
+status, and [docs/epics/](docs/epics/) for the delivery breakdown — 15 epics
+and 141 stories, every one traced to a requirement ID.
+
+One story can start today with no Azure resource and no decision: the
+compatibility assessment, [EP03-S01](docs/epics/EP03-erp-database-migration.md),
+which is already partly done and passing.
