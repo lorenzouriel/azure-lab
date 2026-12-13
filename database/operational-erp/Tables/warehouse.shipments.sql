@@ -3,7 +3,7 @@ CREATE TABLE [warehouse].[shipments]
 (
     [id]              UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [order_id]        UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [warehouse_id]    UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [warehouse_id]    INT              NOT NULL, --  4 bytes
     [carrier]         VARCHAR(20)      NOT NULL, -- ~5 bytes avg (20 bytes max)
     [tracking_number] VARCHAR(30)      NOT NULL, -- ~14 bytes avg (30 bytes max)
     [status]          VARCHAR(30)      NOT NULL, -- ~10 bytes avg (30 bytes max)
@@ -16,9 +16,9 @@ CREATE TABLE [warehouse].[shipments]
     CONSTRAINT [FK_shipments_warehouse_id] FOREIGN KEY ([warehouse_id])
         REFERENCES [master].[warehouses] ([id])
 );
--- Estimated row size: 16 + 16 + 16 + 5 + 14 + 10 + 5 + 3 + 3 = ~88 bytes
--- Plus row overhead (~16 bytes) = ~104 bytes per row
--- 1 million rows ≈ 99 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 16 + 4 + 5 + 14 + 10 + 5 + 3 + 3 = ~76 bytes
+-- Plus row overhead (~16 bytes) = ~92 bytes per row
+-- 1 million rows ≈ 88 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -53,7 +53,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Warehouse shipping it. Refers to master.warehouses.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Warehouse shipping it. Refers to master.warehouses.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'shipments',
     @level2type = N'Column', @level2name = N'warehouse_id';

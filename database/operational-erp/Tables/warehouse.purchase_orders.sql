@@ -3,7 +3,7 @@ CREATE TABLE [warehouse].[purchase_orders]
 (
     [id]           UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [supplier_id]  INT              NOT NULL, -- 4 bytes
-    [warehouse_id] UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [warehouse_id] INT              NOT NULL, --  4 bytes
     [status]       VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
     [total_amount] DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [currency]     CHAR(3)          NOT NULL, -- 3 bytes
@@ -18,9 +18,9 @@ CREATE TABLE [warehouse].[purchase_orders]
         REFERENCES [master].[warehouses] ([id]),
     CONSTRAINT [CK_purchase_orders_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD'))
 );
--- Estimated row size: 16 + 4 + 16 + 8 + 9 + 3 + 3 + 3 + 3 = ~65 bytes
--- Plus row overhead (~14 bytes) = ~79 bytes per row
--- 1 million rows ≈ 75 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 4 + 8 + 9 + 3 + 3 + 3 + 3 = ~53 bytes
+-- Plus row overhead (~14 bytes) = ~67 bytes per row
+-- 1 million rows ≈ 64 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -55,7 +55,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Warehouse receiving the goods. Refers to master.warehouses.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Warehouse receiving the goods. Refers to master.warehouses.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'purchase_orders',
     @level2type = N'Column', @level2name = N'warehouse_id';

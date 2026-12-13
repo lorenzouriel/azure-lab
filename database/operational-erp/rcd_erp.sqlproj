@@ -70,6 +70,7 @@
   <ItemGroup Label="Reference tables">
     <Build Include="Tables\master.customers.sql" />
     <Build Include="Tables\human_resources.employees.sql" />
+    <Build Include="Tables\master.warehouses.sql" />
     <Build Include="Tables\finance.cards.sql" />
     <Build Include="Tables\finance.accounts.sql" />
     <Build Include="Tables\manufacturing.machines.sql" />
@@ -94,7 +95,6 @@
     <Build Include="Tables\master.suppliers.sql" />
     <Build Include="Tables\master.products.sql" />
     <Build Include="Tables\master.stores.sql" />
-    <Build Include="Tables\master.warehouses.sql" />
     <Build Include="Tables\sales.orders.sql" />
     <Build Include="Tables\sales.order_items.sql" />
     <Build Include="Tables\sales.payments.sql" />
