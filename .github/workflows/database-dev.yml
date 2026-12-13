@@ -1,0 +1,29 @@
+# database-dev
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: pull request and push touching database/**
+# Steps:
+#   1. dotnet build database/rcd.sln
+#   2. dotnet build database/rcd.sln -p:DSP=...SqlAzureV12DatabaseSchemaProvider
+#      -> a SEPARATE required check: this is the Azure SQL Database
+#         compatibility gate (MIG-002, OD03), not an ordinary build.
+#   3. Publish to an ephemeral database and run database/*/tests/.
+name: database-dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."

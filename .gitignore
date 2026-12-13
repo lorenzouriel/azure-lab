@@ -1,0 +1,78 @@
+# ---- Secrets and local configuration -----------------------------------
+# Nothing in this repository may contain a credential. Secrets live in Azure
+# Key Vault (PLAN.md section 8.4); pipelines read them through Managed
+# Identity or OIDC federated credentials, never from a file.
+*.env
+.env
+.env.*
+!.env.example
+local.settings.json
+*.publish.xml
+*.pfx
+*.p12
+*.key
+*.pem
+secrets/
+appsettings.*.local.json
+
+# ---- .NET / SQL projects (database/) -----------------------------------
+bin/
+obj/
+*.dacpac
+*.dbmdl
+*.jfm
+*.user
+*.suo
+.vs/
+
+# ---- Bicep / ARM -------------------------------------------------------
+# Compiled ARM templates are build output; only the .bicep sources are kept.
+infrastructure/**/*.json
+!infrastructure/**/*.bicepparam
+!infrastructure/policies/**/*.json
+
+# ---- Terraform (not used: ADR-0002 chose Bicep; kept as a safety net) --
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+
+# ---- Azure CLI / tooling ----------------------------------------------
+.azure/
+*.azurePubxml
+
+# ---- Python (migration tooling, AI document processing) ----------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ---- Node (APIs, GraphQL) ---------------------------------------------
+node_modules/
+dist/
+*.tsbuildinfo
+.npm/
+
+# ---- Data: never commit extracts, backups or generated datasets -------
+*.bak
+*.trn
+*.bacpac
+*.csv
+*.parquet
+!**/fixtures/*.csv
+data/
+extracts/
+
+# ---- Editor / OS -------------------------------------------------------
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Logs --------------------------------------------------------------
+*.log
+logs/

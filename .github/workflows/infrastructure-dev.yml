@@ -1,0 +1,26 @@
+# infrastructure-dev
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: pull request and push touching infrastructure/**
+# Steps: lint and build Bicep -> what-if against Development -> comment the
+#   diff on the PR -> deploy to Development.
+# An unexpected what-if diff on an unchanged template means drift. Investigate.
+name: infrastructure-dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."

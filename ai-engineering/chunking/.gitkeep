@@ -1,0 +1,1 @@
+# Chunking strategy (AI-002). Chunk on structure; carry access metadata into every chunk.

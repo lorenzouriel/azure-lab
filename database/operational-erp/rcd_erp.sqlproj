@@ -1,0 +1,134 @@
+<Project DefaultTargets="Build">
+  <Sdk Name="Microsoft.Build.Sql" Version="2.4.0" />
+  <PropertyGroup>
+    <Name>rcd_erp</Name>
+    <ProjectGuid>{3f7c1e24-9b5a-4d3e-8c17-2a6f90b4e551}</ProjectGuid>
+
+    <!-- Target platform. SQL Server 2022 schema level by default: the lab
+         containers run 2025, which accepts a 2022-level dacpac, and nothing
+         here needs a 2025-only feature.
+
+         DSP is overridable from the command line so the same sources can be
+         built against more than one platform. The value is validated at build
+         AND at deploy time, which makes a second build a free compatibility
+         gate for the Azure SQL Database migration:
+
+           dotnet build -p:DSP=Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider
+
+         That build fails on anything Azure SQL Database does not support, so
+         it is the cheapest part of the OD03 / MIG-002 assessment and the only
+         part that stays enforced in CI afterwards. It does not see runtime or
+         instance-level dependencies (Agent jobs, linked servers, server
+         logins, filesystem access) - those need the full assessment.
+
+         Platform values:
+           Sql150...  SQL Server 2019  (the real on-premises source)
+           Sql160...  SQL Server 2022  (default here)
+           SqlAzureV12DatabaseSchemaProvider  Azure SQL Database (the target) -->
+    <DSP Condition="'$(DSP)' == ''">Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
+
+    <ModelCollation>1033, CI</ModelCollation>
+    <TargetDatabase>rcd_erp</TargetDatabase>
+
+    <!-- Deploying is NOT `dotnet publish` on its own. The Microsoft.Build.Sql
+         SDK ships two publish pipelines and picks the wrong one by default:
+         Sdk.targets sets UseSqlPublish to false, and because it is imported
+         after this file, setting the property here does nothing. It has to be
+         a global property on the command line:
+
+           dotnet publish -c Release \
+             -p:UseSqlPublish=true \
+             -p:SqlPublishProfilePath=<a .publish.xml profile>
+
+         Without -p:UseSqlPublish=true the command succeeds, prints a
+         bin/Release/publish/ path, and deploys nothing. There is no warning.
+
+         There are no publish profiles in the tree. A sqlcmd-based deploy
+         script that mirrors the Build order below lets the lab deploy without
+         SqlPackage installed; where that script lives is an open item - see
+         infrastructure/README.md. -->
+    <!-- Explicit, ordered Build items rather than a glob: the order below is
+         the dependency order (schemas, then storage, then tables, then
+         everything that references them), and a sqlcmd deploy script should
+         mirror this list as :r includes so the lab can deploy without
+         SqlPackage. Keep the two in step when an object is added. -->
+    <EnableDefaultSqlItems>false</EnableDefaultSqlItems>
+  </PropertyGroup>
+
+  <!-- The two diagnostic views in maintenance read dynamic management views and
+       functions (sys.dm_db_index_physical_stats, sys.dm_db_index_usage_stats)
+       and the partitioning catalog views. None of those are in the SQL project
+       model by default, so the build reports them as unresolved references
+       (SQL71501) and fails. This package carries the system-object model that
+       resolves them. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SqlServer.Dacpacs.Master" Version="160.*" />
+  </ItemGroup>
+
+  <ItemGroup Label="Schemas and roles">
+    <Build Include="Security\finance.sql" />
+    <Build Include="Security\warehouse.sql" />
+    <Build Include="Security\manufacturing.sql" />
+    <Build Include="Security\human_resources.sql" />
+    <Build Include="Security\maintenance.sql" />
+    <Build Include="Security\reporting.sql" />
+    <Build Include="Security\security.sql" />
+    <Build Include="Security\roles.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partition functions and schemes">
+    <Build Include="Storage\pf_month_dt2.sql" />
+    <Build Include="Storage\pf_month_date.sql" />
+  </ItemGroup>
+
+  <!-- The nine tables. This list is the whole data model: these are exactly
+       the tables RCD Corp's ERP holds in SQL Server, and nothing else is
+       added to keep the lab's machinery company. No staging heaps, no archive
+       copies, no log tables. The load goes straight into these, and the
+       procedures report what they did by returning it. -->
+  <ItemGroup Label="The nine ERP tables">
+    <Build Include="Tables\finance.transactions.sql" />
+    <Build Include="Tables\finance.expenses.sql" />
+    <Build Include="Tables\finance.rcd_card_transactions.sql" />
+    <Build Include="Tables\warehouse.stock_movements.sql" />
+    <!-- production_runs before quality_checks: FK_quality_checks_run -->
+    <Build Include="Tables\manufacturing.production_runs.sql" />
+    <Build Include="Tables\manufacturing.quality_checks.sql" />
+    <Build Include="Tables\manufacturing.maintenance_events.sql" />
+    <Build Include="Tables\human_resources.attendance.sql" />
+    <Build Include="Tables\human_resources.performance_reviews.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Indexes">
+    <Build Include="Indexes\finance.transactions.indexes.sql" />
+    <Build Include="Indexes\finance.expenses.indexes.sql" />
+    <Build Include="Indexes\finance.rcd_card_transactions.indexes.sql" />
+    <Build Include="Indexes\warehouse.stock_movements.indexes.sql" />
+    <Build Include="Indexes\manufacturing.indexes.sql" />
+    <Build Include="Indexes\human_resources.indexes.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Views">
+    <Build Include="Views\reporting.plant_yield.sql" />
+    <Build Include="Views\reporting.overtime_leaderboard.sql" />
+    <Build Include="Views\reporting.card_decline_rate.sql" />
+    <Build Include="Views\reporting.warehouse_position.sql" />
+    <Build Include="Views\maintenance.partition_state.sql" />
+    <Build Include="Views\maintenance.index_state.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Row-level security">
+    <Build Include="Functions\security.fn_expense_access_predicate.sql" />
+    <Build Include="Security\security.expense_access_policy.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partition maintenance procedures">
+    <Build Include="StoredProcedures\maintenance.usp_split_next_month.sql" />
+    <Build Include="StoredProcedures\maintenance.usp_merge_oldest.sql" />
+    <Build Include="StoredProcedures\maintenance.usp_compress_old_partitions.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PostDeploy Include="PostDeployment\Script.PostDeployment.sql" />
+  </ItemGroup>
+</Project>

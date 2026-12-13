@@ -1,0 +1,28 @@
+# database-prod
+#
+# STUB. Not implemented - see .github/workflows/README.md.
+# workflow_dispatch only, so it cannot run on a push.
+#
+# Trigger: default branch only, after database-dev succeeded on the same SHA.
+#   GitHub environment "production" with required reviewers.
+# NEEDS A SELF-HOSTED RUNNER inside the Production VNet: public database
+#   access is disabled (DB-004), so a hosted runner cannot connect.
+# Rollback is a restore, not a redeploy of an older dacpac. See
+#   docs/runbooks/deployment-rollback.md.
+name: database-prod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federated credentials - never a stored secret
+
+jobs:
+  not-implemented:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain
+        run: |
+          echo "This workflow is a scaffold stub and does nothing."
+          echo "See .github/workflows/README.md for its intended design."
