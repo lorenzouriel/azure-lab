@@ -9,14 +9,14 @@ CREATE TABLE [master].[stores]
     [type]                VARCHAR(20)      NOT NULL, -- ~7 bytes avg (20 bytes max)
     [opening_date]        DATE             NOT NULL, -- 3 bytes
     [size_sqm]            INT              NOT NULL, -- 4 bytes
-    [manager_employee_id] UNIQUEIDENTIFIER NULL,     -- 16 bytes
-    CONSTRAINT [PK_stores] PRIMARY KEY CLUSTERED ([id]),
+    [manager_employee_id] INT              NULL,     --  4 bytes
+    CONSTRAINT [PK_stores] PRIMARY KEY ([id]),
     CONSTRAINT [FK_stores_manager_employee_id] FOREIGN KEY ([manager_employee_id])
         REFERENCES [human_resources].[employees] ([id])
 );
--- Estimated row size: 16 + 30 + 15 + 2 + 24 + 7 + 3 + 4 + 16 = ~117 bytes
--- Plus row overhead (~18 bytes) = ~135 bytes per row
--- 1 million rows ≈ 129 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 30 + 15 + 2 + 24 + 7 + 3 + 4 + 4 = ~105 bytes
+-- Plus row overhead (~18 bytes) = ~123 bytes per row
+-- 1 million rows ≈ 117 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -99,7 +99,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Store manager. Refers to human_resources.employees.id (foreign key). Empty in generated data. UNIQUEIDENTIFIER.',
+    @value = N'Store manager. Refers to human_resources.employees.id (foreign key). Empty in generated data. INT.',
     @level0type = N'Schema', @level0name = N'master',
     @level1type = N'Table',  @level1name = N'stores',
     @level2type = N'Column', @level2name = N'manager_employee_id';

@@ -3,22 +3,22 @@ CREATE TABLE [sales].[order_items]
 (
     [id]           UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [order_id]     UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [product_id]   VARCHAR(20)      NOT NULL, -- ~9 bytes avg (20 bytes max)
+    [product_id]   INT              NOT NULL, -- 4 bytes
     [quantity]     INT              NOT NULL, -- 4 bytes
     [unit_price]   DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [discount_pct] DECIMAL(5, 2)    NOT NULL, -- 5 bytes
     [line_total]   DECIMAL(19, 2)   NOT NULL, -- 9 bytes
-    CONSTRAINT [PK_order_items] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_order_items] PRIMARY KEY ([id]),
     CONSTRAINT [FK_order_items_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [FK_order_items_product_id] FOREIGN KEY ([product_id])
-        REFERENCES [master].[products] ([sku]),
+        REFERENCES [master].[products] ([id]),
     CONSTRAINT [CK_order_items_quantity] CHECK ([quantity] > 0),
     CONSTRAINT [CK_order_items_discount_pct] CHECK ([discount_pct] BETWEEN 0 AND 100)
 );
--- Estimated row size: 16 + 16 + 9 + 4 + 9 + 5 + 9 = ~68 bytes
--- Plus row overhead (~11 bytes) = ~79 bytes per row
--- 1 million rows ≈ 75 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 16 + 4 + 4 + 9 + 5 + 9 = ~63 bytes
+-- Plus row overhead (~7 bytes) = ~70 bytes per row
+-- 1 million rows ≈ 67 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -53,7 +53,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'SKU of the product sold, despite the column name. Refers to master.products.sku (foreign key). VARCHAR(20).',
+    @value = N'Product sold. Refers to master.products.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'order_items',
     @level2type = N'Column', @level2name = N'product_id';

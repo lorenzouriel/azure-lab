@@ -3,14 +3,14 @@ CREATE TABLE [finance].[invoices]
 (
     [id]             UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [order_id]       UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [customer_id]    UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [customer_id]    INT              NOT NULL, --  4 bytes
     [amount]         DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [currency]       CHAR(3)          NOT NULL, -- 3 bytes
     [issued_at]      DATE             NOT NULL, -- 3 bytes
     [due_at]         DATE             NOT NULL, -- 3 bytes
     [status]         VARCHAR(20)      NOT NULL, -- ~4 bytes avg (20 bytes max)
     [payment_method] VARCHAR(20)      NOT NULL, -- ~7 bytes avg (20 bytes max)
-    CONSTRAINT [PK_invoices] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_invoices] PRIMARY KEY ([id]),
     CONSTRAINT [FK_invoices_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [FK_invoices_customer_id] FOREIGN KEY ([customer_id])
@@ -18,9 +18,9 @@ CREATE TABLE [finance].[invoices]
     CONSTRAINT [CK_invoices_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_invoices_due_at] CHECK ([due_at] >= [issued_at])
 );
--- Estimated row size: 16 + 16 + 16 + 9 + 3 + 3 + 3 + 4 + 7 = ~77 bytes
--- Plus row overhead (~14 bytes) = ~91 bytes per row
--- 1 million rows ≈ 87 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 16 + 9 + 3 + 3 + 3 + 4 + 7 = ~61 bytes
+-- Plus row overhead (~14 bytes) = ~75 bytes per row
+-- 1 million rows ≈ 72 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -55,7 +55,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer being billed. Refers to master.customers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Customer being billed. Refers to master.customers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'invoices',
     @level2type = N'Column', @level2name = N'customer_id';

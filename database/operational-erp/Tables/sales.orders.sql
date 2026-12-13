@@ -2,7 +2,7 @@
 CREATE TABLE [sales].[orders]
 (
     [id]          UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [customer_id] UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [customer_id] INT              NOT NULL, --  4 bytes
     [store_id]    UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [channel]     VARCHAR(20)      NOT NULL, -- ~6 bytes avg (20 bytes max)
     [marketplace] VARCHAR(30)      NULL,     -- ~5 bytes avg (30 bytes max)
@@ -15,7 +15,7 @@ CREATE TABLE [sales].[orders]
     [promo_code]  VARCHAR(30)      NULL,     -- ~6 bytes avg (30 bytes max)
     [created_at]  DATETIME2(3)     NOT NULL, -- 7 bytes
     [date]        DATE             NOT NULL, -- 3 bytes
-    CONSTRAINT [PK_orders] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_orders] PRIMARY KEY ([id]),
     CONSTRAINT [FK_orders_customer_id] FOREIGN KEY ([customer_id])
         REFERENCES [master].[customers] ([id]),
     CONSTRAINT [FK_orders_store_id] FOREIGN KEY ([store_id])
@@ -23,9 +23,9 @@ CREATE TABLE [sales].[orders]
     CONSTRAINT [CK_orders_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_orders_date] CHECK ([date] = CAST([created_at] AS DATE))
 );
--- Estimated row size: 16 + 16 + 16 + 6 + 5 + 9 + 9 + 9 + 9 + 9 + 3 + 6 + 7 + 3 = ~123 bytes
--- Plus row overhead (~18 bytes) = ~141 bytes per row
--- 1 million rows ≈ 134 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 16 + 6 + 5 + 9 + 9 + 9 + 9 + 9 + 3 + 6 + 7 + 3 = ~107 bytes
+-- Plus row overhead (~18 bytes) = ~125 bytes per row
+-- 1 million rows ≈ 119 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -52,7 +52,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer who ordered. Refers to master.customers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Customer who ordered. Refers to master.customers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'orders',
     @level2type = N'Column', @level2name = N'customer_id';

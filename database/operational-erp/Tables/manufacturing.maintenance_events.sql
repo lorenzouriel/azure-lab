@@ -1,4 +1,4 @@
--- Maintenance work orders on factory machines. Partitioned monthly on started_at.
+-- Maintenance work orders on factory machines.
 CREATE TABLE [manufacturing].[maintenance_events]
 (
     [id]             UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
@@ -6,16 +6,14 @@ CREATE TABLE [manufacturing].[maintenance_events]
     [factory]        NVARCHAR(20)     NOT NULL, -- ~16 bytes avg (40 bytes max)
     [type]           VARCHAR(12)      NOT NULL, -- ~10 bytes avg (12 bytes max)
     [description]    NVARCHAR(60)     NOT NULL, -- ~40 bytes avg (120 bytes max)
-    [technician_id]  UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [technician_id]  INT              NOT NULL, --  4 bytes
     [started_at]     DATETIME2(3)     NOT NULL, -- 7 bytes
     [completed_at]   DATETIME2(3)     NOT NULL, -- 7 bytes
     [downtime_h]     DECIMAL(5, 1)    NOT NULL, -- 5 bytes
     [cost]           DECIMAL(10, 2)   NOT NULL, -- 9 bytes
     [currency]       CHAR(3)          NOT NULL, -- 3 bytes
-    CONSTRAINT [PK_maintenance_events] PRIMARY KEY CLUSTERED ([started_at], [id])
-        ON [ps_month_dt2] ([started_at]),
-    CONSTRAINT [UQ_maintenance_events_id] UNIQUE NONCLUSTERED ([id], [started_at])
-        ON [ps_month_dt2] ([started_at]),
+    CONSTRAINT [PK_maintenance_events] PRIMARY KEY ([started_at], [id]),
+    CONSTRAINT [UQ_maintenance_events_id] UNIQUE NONCLUSTERED ([id], [started_at]),
     CONSTRAINT [CK_maintenance_events_type] CHECK ([type] IN ('preventive', 'corrective', 'emergency', 'calibration')),
     CONSTRAINT [CK_maintenance_events_factory] CHECK ([factory] IN (N'São Paulo', N'Manaus', N'Monterrey')),
     CONSTRAINT [CK_maintenance_events_machine_id] CHECK ([machine_id] LIKE N'MCH-___-[0-9][0-9][0-9]'),
@@ -24,11 +22,13 @@ CREATE TABLE [manufacturing].[maintenance_events]
     CONSTRAINT [CK_maintenance_events_currency] CHECK ([currency] = 'BRL'),
     CONSTRAINT [CK_maintenance_events_completed_at] CHECK ([completed_at] >= [started_at]),
     CONSTRAINT [FK_maintenance_events_machine_id] FOREIGN KEY ([machine_id])
-        REFERENCES [manufacturing].[machines] ([machine_id])
+        REFERENCES [manufacturing].[machines] ([machine_id]),
+    CONSTRAINT [FK_maintenance_events_technician_id] FOREIGN KEY ([technician_id])
+        REFERENCES [human_resources].[employees] ([id])
 );
--- Estimated row size: 16 + 22 + 16 + 10 + 40 + 16 + 7 + 7 + 5 + 9 + 3 = ~151 bytes
--- Plus row overhead (~18 bytes) = ~169 bytes per row
--- 1 million rows ≈ 161 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 22 + 16 + 10 + 40 + 4 + 7 + 7 + 5 + 9 + 3 = ~139 bytes
+-- Plus row overhead (~18 bytes) = ~157 bytes per row
+-- 1 million rows ≈ 150 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -36,7 +36,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Maintenance work orders on factory machines. Partitioned monthly on started_at.',
+    @value = N'Maintenance work orders on factory machines.',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'maintenance_events';
 GO
@@ -87,7 +87,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Employee who did the work. Refers to human_resources.employees.id; not enforced by a foreign key. UNIQUEIDENTIFIER.',
+    @value = N'Employee who did the work. Refers to human_resources.employees.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'maintenance_events',
     @level2type = N'Column', @level2name = N'technician_id';
@@ -95,7 +95,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Date and time work started; partitioning key. DATETIME2(3).',
+    @value = N'Date and time work started. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'maintenance_events',
     @level2type = N'Column', @level2name = N'started_at';

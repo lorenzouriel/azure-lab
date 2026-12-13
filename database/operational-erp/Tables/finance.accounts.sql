@@ -5,7 +5,7 @@ CREATE TABLE [finance].[accounts]
     [name]          NVARCHAR(80)     NOT NULL, -- ~40 bytes assumed (160 bytes max)
     [type]          VARCHAR(10)      NOT NULL, -- ~7 bytes avg (10 bytes max)
     [is_active]     BIT              NOT NULL, -- 1 byte
-    CONSTRAINT [PK_accounts] PRIMARY KEY CLUSTERED ([account_code]),
+    CONSTRAINT [PK_accounts] PRIMARY KEY ([account_code]),
     CONSTRAINT [CK_accounts_type] CHECK ([type] IN ('asset', 'liability', 'equity', 'revenue', 'expense')),
     CONSTRAINT [CK_accounts_account_code] CHECK ([account_code] LIKE 'ACC-[0-9][0-9][0-9][0-9]')
 );

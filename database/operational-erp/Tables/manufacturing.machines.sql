@@ -6,7 +6,7 @@ CREATE TABLE [manufacturing].[machines]
     [model]         NVARCHAR(60)     NULL,     -- ~40 bytes assumed (120 bytes max)
     [installed_at]  DATE             NULL,     -- 3 bytes
     [is_active]     BIT              NOT NULL, -- 1 byte
-    CONSTRAINT [PK_machines] PRIMARY KEY CLUSTERED ([machine_id]),
+    CONSTRAINT [PK_machines] PRIMARY KEY ([machine_id]),
     CONSTRAINT [CK_machines_factory] CHECK ([factory] IN (N'São Paulo', N'Manaus', N'Monterrey')),
     CONSTRAINT [CK_machines_machine_id] CHECK ([machine_id] LIKE N'MCH-___-[0-9][0-9][0-9]')
 );

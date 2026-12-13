@@ -47,25 +47,12 @@
          script that mirrors the Build order below lets the lab deploy without
          SqlPackage installed; where that script lives is an open item - see
          infrastructure/README.md. -->
-    <!-- Explicit, ordered Build items rather than a glob: the order below is
-         the dependency order (schemas, then storage, then tables, then
-         everything that references them), and a sqlcmd deploy script should
-         mirror this list as :r includes so the lab can deploy without
-         SqlPackage. Keep the two in step when an object is added. -->
+    <!-- Explicit, ordered Build items rather than a glob: schemas first, then
+         referenced tables before the tables that point at them. -->
     <EnableDefaultSqlItems>false</EnableDefaultSqlItems>
   </PropertyGroup>
 
-  <!-- The two diagnostic views in maintenance read dynamic management views and
-       functions (sys.dm_db_index_physical_stats, sys.dm_db_index_usage_stats)
-       and the partitioning catalog views. None of those are in the SQL project
-       model by default, so the build reports them as unresolved references
-       (SQL71501) and fails. This package carries the system-object model that
-       resolves them. -->
-  <ItemGroup>
-    <PackageReference Include="Microsoft.SqlServer.Dacpacs.Master" Version="160.*" />
-  </ItemGroup>
-
-  <ItemGroup Label="Schemas and roles">
+  <ItemGroup Label="Schemas">
     <Build Include="Security\finance.sql" />
     <Build Include="Security\warehouse.sql" />
     <Build Include="Security\manufacturing.sql" />
@@ -77,17 +64,12 @@
     <Build Include="Security\maintenance.sql" />
     <Build Include="Security\reporting.sql" />
     <Build Include="Security\security.sql" />
-    <Build Include="Security\roles.sql" />
-  </ItemGroup>
-
-  <ItemGroup Label="Partition functions and schemes">
-    <Build Include="Storage\pf_month_dt2.sql" />
-    <Build Include="Storage\pf_month_date.sql" />
   </ItemGroup>
 
   <!-- Built first: the nine ERP tables hold foreign keys to these. -->
   <ItemGroup Label="Reference tables">
     <Build Include="Tables\master.customers.sql" />
+    <Build Include="Tables\human_resources.employees.sql" />
     <Build Include="Tables\finance.cards.sql" />
     <Build Include="Tables\finance.accounts.sql" />
     <Build Include="Tables\manufacturing.machines.sql" />
@@ -111,7 +93,6 @@
   <ItemGroup Label="Commerce platform tables (from rcd-corp PostgreSQL)">
     <Build Include="Tables\master.suppliers.sql" />
     <Build Include="Tables\master.products.sql" />
-    <Build Include="Tables\human_resources.employees.sql" />
     <Build Include="Tables\master.stores.sql" />
     <Build Include="Tables\master.warehouses.sql" />
     <Build Include="Tables\sales.orders.sql" />
@@ -127,39 +108,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Indexes">
-    <Build Include="Indexes\finance.transactions.indexes.sql" />
-    <Build Include="Indexes\finance.expenses.indexes.sql" />
-    <Build Include="Indexes\finance.rcd_card_transactions.indexes.sql" />
-    <Build Include="Indexes\warehouse.stock_movements.indexes.sql" />
-    <Build Include="Indexes\manufacturing.indexes.sql" />
-    <Build Include="Indexes\human_resources.indexes.sql" />
-    <Build Include="Indexes\master.commerce.indexes.sql" />
-    <Build Include="Indexes\human_resources.commerce.indexes.sql" />
-    <Build Include="Indexes\sales.commerce.indexes.sql" />
-    <Build Include="Indexes\finance.commerce.indexes.sql" />
-    <Build Include="Indexes\marketing.commerce.indexes.sql" />
-    <Build Include="Indexes\support.commerce.indexes.sql" />
-    <Build Include="Indexes\warehouse.commerce.indexes.sql" />
-  </ItemGroup>
-
-  <ItemGroup Label="Views">
-    <Build Include="Views\reporting.plant_yield.sql" />
-    <Build Include="Views\reporting.overtime_leaderboard.sql" />
-    <Build Include="Views\reporting.card_decline_rate.sql" />
-    <Build Include="Views\reporting.warehouse_position.sql" />
-    <Build Include="Views\maintenance.partition_state.sql" />
-    <Build Include="Views\maintenance.index_state.sql" />
-  </ItemGroup>
-
-  <ItemGroup Label="Row-level security">
-    <Build Include="Functions\security.fn_expense_access_predicate.sql" />
-    <Build Include="Security\security.expense_access_policy.sql" />
-  </ItemGroup>
-
-  <ItemGroup Label="Partition maintenance procedures">
-    <Build Include="StoredProcedures\maintenance.usp_split_next_month.sql" />
-    <Build Include="StoredProcedures\maintenance.usp_merge_oldest.sql" />
-    <Build Include="StoredProcedures\maintenance.usp_compress_old_partitions.sql" />
+    <Build Include="Indexes\master.customers.indexes.sql" />
+    <Build Include="Indexes\human_resources.employees.indexes.sql" />
   </ItemGroup>
 
   <ItemGroup>

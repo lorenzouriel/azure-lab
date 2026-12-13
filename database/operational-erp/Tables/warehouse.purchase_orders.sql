@@ -2,7 +2,7 @@
 CREATE TABLE [warehouse].[purchase_orders]
 (
     [id]           UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [supplier_id]  UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [supplier_id]  INT              NOT NULL, -- 4 bytes
     [warehouse_id] UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [status]       VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
     [total_amount] DECIMAL(19, 2)   NOT NULL, -- 9 bytes
@@ -11,16 +11,16 @@ CREATE TABLE [warehouse].[purchase_orders]
     [expected_at]  DATE             NOT NULL, -- 3 bytes
     [received_at]  DATE             NULL,     -- 3 bytes
     [notes]        NVARCHAR(MAX)    NULL,     -- ~0 bytes avg (MAX)
-    CONSTRAINT [PK_purchase_orders] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_purchase_orders] PRIMARY KEY ([id]),
     CONSTRAINT [FK_purchase_orders_supplier_id] FOREIGN KEY ([supplier_id])
         REFERENCES [master].[suppliers] ([id]),
     CONSTRAINT [FK_purchase_orders_warehouse_id] FOREIGN KEY ([warehouse_id])
         REFERENCES [master].[warehouses] ([id]),
     CONSTRAINT [CK_purchase_orders_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD'))
 );
--- Estimated row size: 16 + 16 + 16 + 8 + 9 + 3 + 3 + 3 + 3 = ~77 bytes
--- Plus row overhead (~14 bytes) = ~91 bytes per row
--- 1 million rows ≈ 87 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 16 + 8 + 9 + 3 + 3 + 3 + 3 = ~65 bytes
+-- Plus row overhead (~14 bytes) = ~79 bytes per row
+-- 1 million rows ≈ 75 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -47,7 +47,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Supplier ordered from. Refers to master.suppliers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Supplier ordered from. Refers to master.suppliers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'purchase_orders',
     @level2type = N'Column', @level2name = N'supplier_id';

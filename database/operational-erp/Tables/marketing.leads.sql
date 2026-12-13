@@ -2,15 +2,15 @@
 CREATE TABLE [marketing].[leads]
 (
     [id]                UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [customer_id]       UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [customer_id]       INT              NOT NULL, --  4 bytes
     [source]            VARCHAR(30)      NOT NULL, -- ~10 bytes avg (30 bytes max)
     [campaign_id]       UNIQUEIDENTIFIER NULL,     -- 16 bytes
     [status]            VARCHAR(20)      NOT NULL, -- ~4 bytes avg (20 bytes max)
     [score]             INT              NOT NULL, -- 4 bytes
     [created_at]        DATETIME2(3)     NOT NULL, -- 7 bytes
     [updated_at]        DATETIME2(3)     NOT NULL, -- 7 bytes
-    [owner_employee_id] UNIQUEIDENTIFIER NULL,     -- 16 bytes
-    CONSTRAINT [PK_leads] PRIMARY KEY NONCLUSTERED ([id]),
+    [owner_employee_id] INT              NULL,     --  4 bytes
+    CONSTRAINT [PK_leads] PRIMARY KEY ([id]),
     CONSTRAINT [FK_leads_customer_id] FOREIGN KEY ([customer_id])
         REFERENCES [master].[customers] ([id]),
     CONSTRAINT [FK_leads_campaign_id] FOREIGN KEY ([campaign_id])
@@ -19,9 +19,9 @@ CREATE TABLE [marketing].[leads]
         REFERENCES [human_resources].[employees] ([id]),
     CONSTRAINT [CK_leads_score] CHECK ([score] BETWEEN 0 AND 100)
 );
--- Estimated row size: 16 + 16 + 10 + 16 + 4 + 4 + 7 + 7 + 16 = ~96 bytes
--- Plus row overhead (~14 bytes) = ~110 bytes per row
--- 1 million rows ≈ 105 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 10 + 16 + 4 + 4 + 7 + 7 + 4 = ~72 bytes
+-- Plus row overhead (~14 bytes) = ~86 bytes per row
+-- 1 million rows ≈ 82 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -48,7 +48,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer behind the lead. Refers to master.customers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Customer behind the lead. Refers to master.customers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'marketing',
     @level1type = N'Table',  @level1name = N'leads',
     @level2type = N'Column', @level2name = N'customer_id';
@@ -104,7 +104,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Employee working the lead. Refers to human_resources.employees.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Employee working the lead. Refers to human_resources.employees.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'marketing',
     @level1type = N'Table',  @level1name = N'leads',
     @level2type = N'Column', @level2name = N'owner_employee_id';

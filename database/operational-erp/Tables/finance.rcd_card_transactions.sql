@@ -1,18 +1,16 @@
--- Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts. Partitioned monthly on posted_at.
+-- Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts.
 CREATE TABLE [finance].[rcd_card_transactions]
 (
     [id]                UNIQUEIDENTIFIER NOT NULL,                                                       -- 16 bytes
     [card_id]           CHAR(11)         MASKED WITH (FUNCTION = 'partial(0, "CARD-****", 2)') NOT NULL, -- 11 bytes
-    [customer_id]       UNIQUEIDENTIFIER NOT NULL,                                                       -- 16 bytes
+    [customer_id]       INT              NOT NULL,                                                       --  4 bytes
     [merchant_category] VARCHAR(16)      NOT NULL,                                                       -- ~9 bytes avg (16 bytes max)
     [amount]            DECIMAL(9, 2)    NOT NULL,                                                       -- 5 bytes
     [currency]          CHAR(3)          NOT NULL,                                                       -- 3 bytes
     [status]            VARCHAR(10)      NOT NULL,                                                       -- ~8 bytes avg (10 bytes max)
     [posted_at]         DATETIME2(3)     NOT NULL,                                                       -- 7 bytes
-    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY CLUSTERED ([posted_at], [id])
-        ON [ps_month_dt2] ([posted_at]),
-    CONSTRAINT [UQ_rcd_card_transactions_id] UNIQUE NONCLUSTERED ([id], [posted_at])
-        ON [ps_month_dt2] ([posted_at]),
+    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY ([posted_at], [id]),
+    CONSTRAINT [UQ_rcd_card_transactions_id] UNIQUE NONCLUSTERED ([id], [posted_at]),
     CONSTRAINT [CK_rcd_card_transactions_status] CHECK ([status] IN ('approved', 'declined', 'pending')),
     CONSTRAINT [CK_rcd_card_transactions_currency] CHECK ([currency] = 'BRL'),
     CONSTRAINT [CK_rcd_card_transactions_amount] CHECK ([amount] BETWEEN 5 AND 8000),
@@ -20,9 +18,9 @@ CREATE TABLE [finance].[rcd_card_transactions]
     CONSTRAINT [FK_rcd_card_transactions_card] FOREIGN KEY ([card_id], [customer_id])
         REFERENCES [finance].[cards] ([card_id], [customer_id])
 );
--- Estimated row size: 16 + 11 + 16 + 9 + 5 + 3 + 8 + 7 = ~75 bytes
--- Plus row overhead (~13 bytes) = ~88 bytes per row
--- 1 million rows ≈ 84 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 11 + 9 + 5 + 3 + 8 + 7 = ~59 bytes
+-- Plus row overhead (~13 bytes) = ~72 bytes per row
+-- 1 million rows ≈ 69 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -30,7 +28,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts. Partitioned monthly on posted_at.',
+    @value = N'Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions';
 GO
@@ -57,7 +55,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Holder of the card. Must match finance.cards.customer_id for this card_id (composite foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Holder of the card. Must match finance.cards.customer_id for this card_id (composite foreign key). INT.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
     @level2type = N'Column', @level2name = N'customer_id';
@@ -97,7 +95,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Date and time of authorization; partitioning key. Settlement delay is not recorded. DATETIME2(3).',
+    @value = N'Date and time of authorization. Settlement delay is not recorded. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
     @level2type = N'Column', @level2name = N'posted_at';

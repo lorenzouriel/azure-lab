@@ -12,16 +12,16 @@ CREATE TABLE [marketing].[campaigns]
     [currency]          CHAR(3)          NOT NULL, -- 3 bytes
     [target_segment]    VARCHAR(20)      NOT NULL, -- ~4 bytes avg (20 bytes max)
     [status]            VARCHAR(20)      NOT NULL, -- ~9 bytes avg (20 bytes max)
-    [owner_employee_id] UNIQUEIDENTIFIER NULL,     -- 16 bytes
-    CONSTRAINT [PK_campaigns] PRIMARY KEY CLUSTERED ([id]),
+    [owner_employee_id] INT              NULL,     --  4 bytes
+    CONSTRAINT [PK_campaigns] PRIMARY KEY ([id]),
     CONSTRAINT [FK_campaigns_owner_employee_id] FOREIGN KEY ([owner_employee_id])
         REFERENCES [human_resources].[employees] ([id]),
     CONSTRAINT [CK_campaigns_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_campaigns_end_date] CHECK ([end_date] >= [start_date])
 );
--- Estimated row size: 16 + 46 + 8 + 7 + 3 + 3 + 9 + 9 + 3 + 4 + 9 + 16 = ~133 bytes
--- Plus row overhead (~20 bytes) = ~153 bytes per row
--- 1 million rows ≈ 146 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 46 + 8 + 7 + 3 + 3 + 9 + 9 + 3 + 4 + 9 + 4 = ~121 bytes
+-- Plus row overhead (~20 bytes) = ~141 bytes per row
+-- 1 million rows ≈ 134 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -128,7 +128,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Employee responsible. Refers to human_resources.employees.id (foreign key). Empty in generated data. UNIQUEIDENTIFIER.',
+    @value = N'Employee responsible. Refers to human_resources.employees.id (foreign key). Empty in generated data. INT.',
     @level0type = N'Schema', @level0name = N'marketing',
     @level1type = N'Table',  @level1name = N'campaigns',
     @level2type = N'Column', @level2name = N'owner_employee_id';

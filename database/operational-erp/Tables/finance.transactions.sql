@@ -1,4 +1,4 @@
--- General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger. Partitioned monthly on created_at.
+-- General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger.
 CREATE TABLE [finance].[transactions]
 (
     [id]           UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
@@ -10,10 +10,8 @@ CREATE TABLE [finance].[transactions]
     [created_at]   DATETIME2(3)     NOT NULL, -- 7 bytes
     [status]       VARCHAR(10)      NOT NULL, -- ~9 bytes avg (10 bytes max)
     [reference]    CHAR(10)         NOT NULL, -- 10 bytes
-    CONSTRAINT [PK_transactions] PRIMARY KEY CLUSTERED ([created_at], [id])
-        ON [ps_month_dt2] ([created_at]),
-    CONSTRAINT [UQ_transactions_id] UNIQUE NONCLUSTERED ([id], [created_at])
-        ON [ps_month_dt2] ([created_at]),
+    CONSTRAINT [PK_transactions] PRIMARY KEY ([created_at], [id]),
+    CONSTRAINT [UQ_transactions_id] UNIQUE NONCLUSTERED ([id], [created_at]),
     CONSTRAINT [CK_transactions_type] CHECK ([type] IN ('sale', 'refund', 'adjustment', 'fee', 'transfer')),
     CONSTRAINT [CK_transactions_status] CHECK ([status] IN ('completed', 'pending', 'failed')),
     CONSTRAINT [CK_transactions_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
@@ -36,7 +34,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger. Partitioned monthly on created_at.',
+    @value = N'General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'transactions';
 GO
@@ -95,7 +93,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Date and time the transaction was recorded; partitioning key. DATETIME2(3).',
+    @value = N'Date and time the transaction was recorded. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'transactions',
     @level2type = N'Column', @level2name = N'created_at';

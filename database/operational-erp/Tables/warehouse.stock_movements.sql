@@ -1,4 +1,4 @@
--- Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database. Partitioned monthly on created_at.
+-- Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database.
 CREATE TABLE [warehouse].[stock_movements]
 (
     [id]              UNIQUEIDENTIFIER NOT NULL,                                              -- 16 bytes
@@ -16,10 +16,8 @@ CREATE TABLE [warehouse].[stock_movements]
                              ELSE -[quantity]
                          END PERSISTED NOT NULL,
     [extended_cost]   AS CAST([quantity] * [unit_cost] AS DECIMAL(19, 2)) PERSISTED NOT NULL, -- computed, stored, 9 bytes
-    CONSTRAINT [PK_stock_movements] PRIMARY KEY CLUSTERED ([created_at], [id])
-        ON [ps_month_dt2] ([created_at]),
-    CONSTRAINT [UQ_stock_movements_id] UNIQUE NONCLUSTERED ([id], [created_at])
-        ON [ps_month_dt2] ([created_at]),
+    CONSTRAINT [PK_stock_movements] PRIMARY KEY ([created_at], [id]),
+    CONSTRAINT [UQ_stock_movements_id] UNIQUE NONCLUSTERED ([id], [created_at]),
     CONSTRAINT [CK_stock_movements_type] CHECK ([movement_type] IN (
         'inbound', 'outbound', 'transfer', 'adjustment', 'return', 'damage_write_off')),
     CONSTRAINT [CK_stock_movements_quantity] CHECK ([quantity] > 0),
@@ -35,7 +33,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database. Partitioned monthly on created_at.',
+    @value = N'Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'stock_movements';
 GO
@@ -110,7 +108,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Date and time of the movement; partitioning key. DATETIME2(3).',
+    @value = N'Date and time of the movement. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'stock_movements',
     @level2type = N'Column', @level2name = N'created_at';

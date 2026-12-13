@@ -3,27 +3,27 @@ CREATE TABLE [sales].[returns]
 (
     [id]            UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [order_id]      UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [customer_id]   UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [product_sku]   VARCHAR(20)      NOT NULL, -- ~9 bytes avg (20 bytes max)
+    [customer_id]   INT              NOT NULL, --  4 bytes
+    [product_id]   INT              NOT NULL, -- 4 bytes
     [reason]        VARCHAR(30)      NOT NULL, -- ~13 bytes avg (30 bytes max)
     [quantity]      INT              NOT NULL, -- 4 bytes
     [status]        VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
     [created_at]    DATETIME2(3)     NOT NULL, -- 7 bytes
     [refund_amount] DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [currency]      CHAR(3)          NOT NULL, -- 3 bytes
-    CONSTRAINT [PK_returns] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_returns] PRIMARY KEY ([id]),
     CONSTRAINT [FK_returns_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [FK_returns_customer_id] FOREIGN KEY ([customer_id])
         REFERENCES [master].[customers] ([id]),
-    CONSTRAINT [FK_returns_product_sku] FOREIGN KEY ([product_sku])
-        REFERENCES [master].[products] ([sku]),
+    CONSTRAINT [FK_returns_product_id] FOREIGN KEY ([product_id])
+        REFERENCES [master].[products] ([id]),
     CONSTRAINT [CK_returns_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_returns_quantity] CHECK ([quantity] > 0)
 );
--- Estimated row size: 16 + 16 + 16 + 9 + 13 + 4 + 8 + 7 + 9 + 3 = ~101 bytes
--- Plus row overhead (~16 bytes) = ~117 bytes per row
--- 1 million rows ≈ 112 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 16 + 4 + 13 + 4 + 8 + 7 + 9 + 3 = ~80 bytes
+-- Plus row overhead (~14 bytes) = ~94 bytes per row
+-- 1 million rows ≈ 90 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -58,7 +58,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer returning. Refers to master.customers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Customer returning. Refers to master.customers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
     @level2type = N'Column', @level2name = N'customer_id';
@@ -66,10 +66,10 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Product returned. Refers to master.products.sku (foreign key). VARCHAR(20).',
+    @value = N'Product returned. Refers to master.products.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'product_sku';
+    @level2type = N'Column', @level2name = N'product_id';
 GO
 
 EXEC sp_addextendedproperty

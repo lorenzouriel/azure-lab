@@ -10,7 +10,7 @@ CREATE TABLE [warehouse].[shipments]
     [weight_kg]       DECIMAL(8, 2)    NOT NULL, -- 5 bytes
     [created_at]      DATE             NOT NULL, -- 3 bytes
     [delivered_at]    DATE             NULL,     -- 3 bytes
-    CONSTRAINT [PK_shipments] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_shipments] PRIMARY KEY ([id]),
     CONSTRAINT [FK_shipments_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [FK_shipments_warehouse_id] FOREIGN KEY ([warehouse_id])

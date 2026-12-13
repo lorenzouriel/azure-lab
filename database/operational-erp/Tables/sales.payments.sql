@@ -10,7 +10,7 @@ CREATE TABLE [sales].[payments]
     [processing_fee] DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [authorized_at]  DATETIME2(3)     NOT NULL, -- 7 bytes
     [currency]       CHAR(3)          NOT NULL, -- 3 bytes
-    CONSTRAINT [PK_payments] PRIMARY KEY NONCLUSTERED ([id]),
+    CONSTRAINT [PK_payments] PRIMARY KEY ([id]),
     CONSTRAINT [FK_payments_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [CK_payments_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),

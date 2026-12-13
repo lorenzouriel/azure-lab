@@ -2,7 +2,7 @@
 CREATE TABLE [support].[tickets]
 (
     [id]          UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [customer_id] UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [customer_id] INT              NOT NULL, --  4 bytes
     [channel]     VARCHAR(20)      NOT NULL, -- ~5 bytes avg (20 bytes max)
     [category]    VARCHAR(30)      NOT NULL, -- ~13 bytes avg (30 bytes max)
     [subject]     NVARCHAR(200)    NOT NULL, -- ~49 bytes avg (400 bytes max)
@@ -12,17 +12,17 @@ CREATE TABLE [support].[tickets]
     [created_at]  DATETIME2(3)     NOT NULL, -- 7 bytes
     [resolved_at] DATE             NULL,     -- 3 bytes
     [csat_score]  DECIMAL(2, 1)    NULL,     -- 5 bytes
-    [agent_id]    UNIQUEIDENTIFIER NULL,     -- 16 bytes
-    CONSTRAINT [PK_tickets] PRIMARY KEY NONCLUSTERED ([id]),
+    [agent_id]    INT              NULL,     --  4 bytes
+    CONSTRAINT [PK_tickets] PRIMARY KEY ([id]),
     CONSTRAINT [FK_tickets_customer_id] FOREIGN KEY ([customer_id])
         REFERENCES [master].[customers] ([id]),
     CONSTRAINT [FK_tickets_agent_id] FOREIGN KEY ([agent_id])
         REFERENCES [human_resources].[employees] ([id]),
     CONSTRAINT [CK_tickets_csat_score] CHECK ([csat_score] BETWEEN 1 AND 5)
 );
--- Estimated row size: 16 + 16 + 5 + 13 + 49 + 6 + 5 + 8 + 7 + 3 + 5 + 16 = ~149 bytes
--- Plus row overhead (~22 bytes) = ~171 bytes per row
--- 1 million rows ≈ 163 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 5 + 13 + 49 + 6 + 5 + 8 + 7 + 3 + 5 + 4 = ~125 bytes
+-- Plus row overhead (~22 bytes) = ~147 bytes per row
+-- 1 million rows ≈ 140 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -49,7 +49,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer who opened it. Refers to master.customers.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Customer who opened it. Refers to master.customers.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'support',
     @level1type = N'Table',  @level1name = N'tickets',
     @level2type = N'Column', @level2name = N'customer_id';
@@ -129,7 +129,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Support agent assigned. Refers to human_resources.employees.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Support agent assigned. Refers to human_resources.employees.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'support',
     @level1type = N'Table',  @level1name = N'tickets',
     @level2type = N'Column', @level2name = N'agent_id';
