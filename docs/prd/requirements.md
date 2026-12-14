@@ -145,7 +145,7 @@ given an acceptance criterion until that open decision closes.
 | DW-003 | Declared grain for every fact table | MUST | WS07 | `database/data-warehouse/Tables/Facts/` | `database/data-warehouse/Tests/` | Open |
 | DW-004 | Slowly Changing Dimensions where appropriate | SHOULD | WS07 | `database/data-warehouse/Tables/Dimensions/` | `database/data-warehouse/Tests/` | Open |
 | DW-005 | Clustered Columnstore Indexes on fact tables | SHOULD | WS07 | `database/data-warehouse/Indexes/` | `tests/performance/` | Open |
-| DW-006 | Partitioning strategy defined | SHOULD | WS07 | `database/data-warehouse/Security/` | `tests/performance/` | Open |
+| DW-006 | Partitioning strategy defined | SHOULD | WS07 | `database/data-warehouse/Storage/` | `tests/performance/` | Open |
 | DW-007 | Data quality validation and referential integrity | MUST | WS07 | `data-engineering/data-quality/` | `database/data-warehouse/Tests/` | Open |
 | DW-008 | Separate Dev and Prod warehouse environments | MUST | WS07 | `.github/workflows/` | | Open |
 | DW-009 | Performance benchmarks established before Production | MUST | WS14 | `tests/performance/` | Benchmark run | Open |
