@@ -1,4 +1,4 @@
--- General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger.
+-- General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger. Updatable ledger table: changes are kept in finance.transactions_history and are tamper-evident.
 CREATE TABLE [finance].[transactions]
 (
     [id]                 INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -28,10 +28,17 @@ CREATE TABLE [finance].[transactions]
     CONSTRAINT [CK_transactions_transaction_status] CHECK ([transaction_status] IN ('completed', 'pending', 'failed')),
     CONSTRAINT [CK_transactions_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_transactions_amount] CHECK ([amount] BETWEEN 1 AND 100000)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; finance.transactions_ledger shows both. It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [finance].[transactions_history]),
+    LEDGER = ON (LEDGER_VIEW = [finance].[transactions_ledger])
 );
 -- Estimated row size: 4 + 16 + 5 + 9 + 3 + 4 + 4 + 7 + 9 + 10 + 1 + 7 + 7 = ~86 bytes
--- Plus row overhead (~14 bytes) = ~100 bytes per row
--- 1 million rows ≈ 95 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~118 bytes
+-- Plus row overhead (~15 bytes) = ~133 bytes per row
+-- 1 million rows ≈ 127 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -39,7 +46,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger.',
+    @value = N'General-ledger journal: money movements between accounts. Accounts are listed in finance.accounts, but debits and credits do not balance, so it shows transaction volume and is not a reconcilable ledger. Updatable ledger table: changes are kept in finance.transactions_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'transactions';
 GO
