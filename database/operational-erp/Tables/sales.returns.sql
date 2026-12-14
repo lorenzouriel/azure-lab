@@ -1,4 +1,5 @@
 -- Product returns and refunds requested against orders.
+-- Updatable ledger table: changes are kept in sales.returns_history and are tamper-evident.
 CREATE TABLE [sales].[returns]
 (
     [id]             INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -23,10 +24,18 @@ CREATE TABLE [sales].[returns]
         REFERENCES [sales].[order_items] ([id]),
     CONSTRAINT [CK_returns_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_returns_quantity] CHECK ([quantity] > 0)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; sales.returns_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [sales].[returns_history]),
+    LEDGER = ON (LEDGER_VIEW = [sales].[returns_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 13 + 4 + 8 + 7 + 9 + 3 + 1 + 7 + 7 = ~83 bytes
--- Plus row overhead (~14 bytes) = ~97 bytes per row
--- 1 million rows ≈ 93 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~115 bytes
+-- Plus row overhead (~14 bytes) = ~129 bytes per row
+-- 1 million rows ≈ 123 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -34,7 +43,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Product returns and refunds requested against orders.',
+    @value = N'Product returns and refunds requested against orders. Updatable ledger table: changes are kept in sales.returns_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns';
 GO

@@ -1,4 +1,5 @@
 -- Ledger accounts that money moves between in finance.transactions.
+-- Updatable ledger table: changes are kept in finance.accounts_history and are tamper-evident.
 CREATE TABLE [finance].[accounts]
 (
     [id]             INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -19,10 +20,18 @@ CREATE TABLE [finance].[accounts]
     CONSTRAINT [UQ_accounts_account_code] UNIQUE ([account_code]),
     CONSTRAINT [CK_accounts_type] CHECK ([type] IN ('asset', 'liability', 'equity', 'revenue', 'expense')),
     CONSTRAINT [CK_accounts_account_code] CHECK ([account_code] LIKE 'ACC-[0-9][0-9][0-9][0-9]')
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; finance.accounts_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [finance].[accounts_history]),
+    LEDGER = ON (LEDGER_VIEW = [finance].[accounts_ledger])
 );
 -- Estimated row size: 4 + 16 + 8 + 40 + 7 + 1 + 1 + 7 + 7 = ~91 bytes
--- Plus row overhead (~14 bytes) = ~105 bytes per row
--- 1 million rows ≈ 100 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~123 bytes
+-- Plus row overhead (~14 bytes) = ~137 bytes per row
+-- 1 million rows ≈ 131 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -30,7 +39,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Ledger accounts that money moves between in finance.transactions.',
+    @value = N'Ledger accounts that money moves between in finance.transactions. Updatable ledger table: changes are kept in finance.accounts_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'accounts';
 GO

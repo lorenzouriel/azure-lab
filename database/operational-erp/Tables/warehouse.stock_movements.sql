@@ -1,4 +1,5 @@
 -- Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database.
+-- Updatable ledger table: changes are kept in warehouse.stock_movements_history and are tamper-evident.
 CREATE TABLE [warehouse].[stock_movements]
 (
     [id]               INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -33,10 +34,18 @@ CREATE TABLE [warehouse].[stock_movements]
         'inbound', 'outbound', 'transfer', 'adjustment', 'return', 'damage_write_off')),
     CONSTRAINT [CK_stock_movements_quantity] CHECK ([quantity] > 0),
     CONSTRAINT [CK_stock_movements_unit_cost] CHECK ([unit_cost] > 0)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; warehouse.stock_movements_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [warehouse].[stock_movements_history]),
+    LEDGER = ON (LEDGER_VIEW = [warehouse].[stock_movements_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 4 + 8 + 4 + 5 + 34 + 7 + 4 + 9 + 1 + 7 + 7 = ~114 bytes
--- Plus row overhead (~14 bytes) = ~128 bytes per row
--- 1 million rows ≈ 122 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~146 bytes
+-- Plus row overhead (~14 bytes) = ~160 bytes per row
+-- 1 million rows ≈ 153 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -44,7 +53,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database.',
+    @value = N'Ledger of every physical movement of stock in and out of a warehouse. It does not reconcile with inventory snapshots kept outside this database. Updatable ledger table: changes are kept in warehouse.stock_movements_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'stock_movements';
 GO

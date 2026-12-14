@@ -1,4 +1,5 @@
 -- Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts.
+-- Updatable ledger table: changes are kept in finance.rcd_card_transactions_history and are tamper-evident.
 CREATE TABLE [finance].[rcd_card_transactions]
 (
     [id]                      INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -23,10 +24,18 @@ CREATE TABLE [finance].[rcd_card_transactions]
     CONSTRAINT [CK_rcd_card_transactions_card_transaction_status] CHECK ([card_transaction_status] IN ('approved', 'declined', 'pending')),
     CONSTRAINT [CK_rcd_card_transactions_currency] CHECK ([currency] = 'BRL'),
     CONSTRAINT [CK_rcd_card_transactions_amount] CHECK ([amount] BETWEEN 5 AND 8000)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; finance.rcd_card_transactions_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [finance].[rcd_card_transactions_history]),
+    LEDGER = ON (LEDGER_VIEW = [finance].[rcd_card_transactions_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 9 + 5 + 3 + 8 + 7 + 1 + 7 + 7 = ~71 bytes
--- Plus row overhead (~14 bytes) = ~85 bytes per row
--- 1 million rows ≈ 81 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~103 bytes
+-- Plus row overhead (~14 bytes) = ~117 bytes per row
+-- 1 million rows ≈ 112 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -34,7 +43,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts.',
+    @value = N'Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts. Updatable ledger table: changes are kept in finance.rcd_card_transactions_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions';
 GO

@@ -1,4 +1,5 @@
 -- Outbound shipments of customer orders from a warehouse.
+-- Updatable ledger table: changes are kept in warehouse.shipments_history and are tamper-evident.
 CREATE TABLE [warehouse].[shipments]
 (
     [id]                  INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -24,10 +25,18 @@ CREATE TABLE [warehouse].[shipments]
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [FK_shipments_warehouse_id] FOREIGN KEY ([warehouse_id])
         REFERENCES [master].[warehouses] ([id])
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; warehouse.shipments_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [warehouse].[shipments_history]),
+    LEDGER = ON (LEDGER_VIEW = [warehouse].[shipments_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 4 + 5 + 14 + 10 + 5 + 3 + 3 + 1 + 7 + 7 = ~83 bytes
--- Plus row overhead (~16 bytes) = ~99 bytes per row
--- 1 million rows ≈ 94 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~115 bytes
+-- Plus row overhead (~16 bytes) = ~131 bytes per row
+-- 1 million rows ≈ 125 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -35,7 +44,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Outbound shipments of customer orders from a warehouse.',
+    @value = N'Outbound shipments of customer orders from a warehouse. Updatable ledger table: changes are kept in warehouse.shipments_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'warehouse',
     @level1type = N'Table',  @level1name = N'shipments';
 GO

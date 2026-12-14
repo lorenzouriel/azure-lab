@@ -1,4 +1,5 @@
 -- Payments collected for orders. Generated data contains approved payments only.
+-- Updatable ledger table: changes are kept in sales.payments_history and are tamper-evident.
 CREATE TABLE [sales].[payments]
 (
     [id]               INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -24,10 +25,18 @@ CREATE TABLE [sales].[payments]
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [CK_payments_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_payments_installments] CHECK ([installments] >= 1)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; sales.payments_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [sales].[payments_history]),
+    LEDGER = ON (LEDGER_VIEW = [sales].[payments_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 8 + 4 + 8 + 7 + 9 + 7 + 3 + 1 + 7 + 7 = ~85 bytes
--- Plus row overhead (~16 bytes) = ~101 bytes per row
--- 1 million rows ≈ 96 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~117 bytes
+-- Plus row overhead (~16 bytes) = ~133 bytes per row
+-- 1 million rows ≈ 127 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -35,7 +44,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Payments collected for orders. Generated data contains approved payments only.',
+    @value = N'Payments collected for orders. Generated data contains approved payments only. Updatable ledger table: changes are kept in sales.payments_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'payments';
 GO

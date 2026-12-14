@@ -1,4 +1,5 @@
 -- Employee expense claims and their approval state.
+-- Updatable ledger table: changes are kept in finance.expenses_history and are tamper-evident.
 CREATE TABLE [finance].[expenses]
 (
     [id]               INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -33,10 +34,18 @@ CREATE TABLE [finance].[expenses]
     CONSTRAINT [CK_expenses_expense_status] CHECK ([expense_status] IN ('approved', 'pending', 'rejected')),
     CONSTRAINT [CK_expenses_currency] CHECK ([currency] = 'BRL'),
     CONSTRAINT [CK_expenses_amount] CHECK ([amount] BETWEEN 10 AND 5000)
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; finance.expenses_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [finance].[expenses_history]),
+    LEDGER = ON (LEDGER_VIEW = [finance].[expenses_ledger])
 );
 -- Estimated row size: 4 + 16 + 9 + 5 + 3 + 14 + 4 + 4 + 3 + 32 + 8 + 1 + 7 + 7 = ~117 bytes
--- Plus row overhead (~18 bytes) = ~135 bytes per row
--- 1 million rows ≈ 129 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~149 bytes
+-- Plus row overhead (~18 bytes) = ~167 bytes per row
+-- 1 million rows ≈ 159 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -44,7 +53,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Employee expense claims and their approval state.',
+    @value = N'Employee expense claims and their approval state. Updatable ledger table: changes are kept in finance.expenses_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'expenses';
 GO

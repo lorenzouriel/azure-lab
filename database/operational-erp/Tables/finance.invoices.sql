@@ -1,4 +1,5 @@
 -- Customer invoices: the amount billed for an order, when it is due, and its billing status.
+-- Updatable ledger table: changes are kept in finance.invoices_history and are tamper-evident.
 CREATE TABLE [finance].[invoices]
 (
     [id]             INT IDENTITY(1,1) NOT NULL, -- 4 bytes
@@ -23,10 +24,18 @@ CREATE TABLE [finance].[invoices]
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [CK_invoices_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_invoices_due_on] CHECK ([due_on] >= [issued_on])
+)
+-- Updatable ledger table: every update and delete is kept in the history table
+-- and can be verified for tampering; finance.invoices_ledger shows both.
+-- It cannot be turned back into a normal table.
+WITH (
+    SYSTEM_VERSIONING = ON (HISTORY_TABLE = [finance].[invoices_history]),
+    LEDGER = ON (LEDGER_VIEW = [finance].[invoices_ledger])
 );
 -- Estimated row size: 4 + 16 + 4 + 9 + 3 + 3 + 3 + 4 + 7 + 1 + 7 + 7 = ~68 bytes
--- Plus row overhead (~14 bytes) = ~82 bytes per row
--- 1 million rows ≈ 78 MB (uncompressed, indexes not included)
+-- Plus 4 ledger system columns (BIGINT, 8 bytes each) = ~100 bytes
+-- Plus row overhead (~14 bytes) = ~114 bytes per row
+-- 1 million rows ≈ 109 MB (uncompressed, indexes and history not included)
 GO
 
 ------------------------------------------------------------
@@ -34,7 +43,7 @@ GO
 ------------------------------------------------------------
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer invoices: the amount billed for an order, when it is due, and its billing status.',
+    @value = N'Customer invoices: the amount billed for an order, when it is due, and its billing status. Updatable ledger table: changes are kept in finance.invoices_history and are tamper-evident.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'invoices';
 GO
