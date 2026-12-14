@@ -116,6 +116,8 @@
     <Build Include="Indexes\sales.payments.indexes.sql" />
     <Build Include="Indexes\finance.invoices.indexes.sql" />
     <Build Include="Indexes\sales.returns.indexes.sql" />
+    <Build Include="Indexes\warehouse.shipments.indexes.sql" />
+    <Build Include="Indexes\warehouse.purchase_orders.indexes.sql" />
     <Build Include="Indexes\master.customers.indexes.sql" />
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
     <Build Include="Indexes\human_resources.attendance.indexes.sql" />
