@@ -12,7 +12,7 @@ migration section does not reflect this yet.
 |---|---|
 | `Tables/` | 28 tables, one file each, with their column descriptions |
 | `Indexes/` | One file per table: clustered, filtered unique and foreign key indexes |
-| `Security/` | Schemas |
+| `Security/` | Schemas and database roles |
 | `PostDeployment/` | Post-deployment script — reports the description count |
 | `Tests/` | Empty |
 
@@ -81,6 +81,27 @@ database therefore has 38 tables and 10 views.
 Tables holding personal data (customers, employees, cards) are not ledger
 tables: their history could not be erased for an LGPD request.
 
+## Roles
+
+`Security/roles.sql` defines one role per kind of user. Users are created per
+environment from Microsoft Entra ID and added to a role; no users or rights to
+users live in this project.
+
+| Role | For | Can | Cannot |
+|---|---|---|---|
+| `rcd_app` | ERP backend | Read, insert and update every business schema | `DELETE` anywhere: rows are soft deleted |
+| `rcd_api_reader` | Read-only REST and GraphQL APIs | Read every schema except `human_resources` | Write, or read `human_resources` |
+| `rcd_etl_reader` | Data Factory loading the warehouse | Read every business schema, including ledger views | Write |
+| `rcd_pii_reader` | Added on top of `rcd_app` | See the 8 masked columns unmasked | Read anything on its own |
+| `rcd_auditor` | Audit and finance control | Read `finance`, `sales` and `warehouse` with their history and ledger views; verify the ledger (`VIEW LEDGER CONTENT`) | Write, or read other schemas |
+
+Write and read limits are `DENY`, so they hold even if a user is also put in
+another role such as `db_datareader`. Members of `db_owner` bypass every `DENY`
+and every mask, so admin identities must stay out of the application's path.
+
+Masked columns: customer `name`, `email`, `phone`, `cpf_or_cnpj`; employee
+`name`, `email`, `salary`; card `card_code`.
+
 ## Conventions
 
 Every table has:
@@ -119,12 +140,16 @@ Naming:
   deleted, and they cannot be turned back into normal tables. Dropping a
   column keeps it hidden in the table and its history.
 - **Not enforced:** a return's `quantity` can exceed the quantity ordered.
-- **Personal data is masked** for unprivileged users: customer and employee
-  details and card codes. No database roles are defined yet.
+- **Personal data is masked** for every role except `rcd_pii_reader`.
+  Masking changes only what a query returns: filters and joins still use the
+  real values, so `WHERE salary > 10000` works on masked data. **The APIs must
+  not let callers filter or sort on masked columns**, or values can be guessed.
+- **The backend's identity needs `rcd_pii_reader`** as well as `rcd_app` to
+  read real customer and employee details.
 
 ## Not in the schema yet
 
-Partitioning, views, database roles, row-level security and stored
+Partitioning, views, row-level security and stored
 procedures were removed in the redesign.
 
 Ledger verification is not set up: `sp_verify_database_ledger` needs
