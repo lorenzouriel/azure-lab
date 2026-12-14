@@ -2,7 +2,7 @@
 CREATE TABLE [manufacturing].[maintenance_events]
 (
     [id]             UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [machine_id]     NVARCHAR(12)     NOT NULL, -- ~22 bytes avg (24 bytes max)
+    [machine_id]     INT                  NOT NULL, -- 4 bytes
     [factory]        NVARCHAR(20)     NOT NULL, -- ~16 bytes avg (40 bytes max)
     [type]           VARCHAR(12)      NOT NULL, -- ~10 bytes avg (12 bytes max)
     [description]    NVARCHAR(60)     NOT NULL, -- ~40 bytes avg (120 bytes max)
@@ -16,19 +16,18 @@ CREATE TABLE [manufacturing].[maintenance_events]
     CONSTRAINT [UQ_maintenance_events_id] UNIQUE NONCLUSTERED ([id], [started_at]),
     CONSTRAINT [CK_maintenance_events_type] CHECK ([type] IN ('preventive', 'corrective', 'emergency', 'calibration')),
     CONSTRAINT [CK_maintenance_events_factory] CHECK ([factory] IN (N'São Paulo', N'Manaus', N'Monterrey')),
-    CONSTRAINT [CK_maintenance_events_machine_id] CHECK ([machine_id] LIKE N'MCH-___-[0-9][0-9][0-9]'),
     CONSTRAINT [CK_maintenance_events_downtime] CHECK ([downtime_h] BETWEEN 0.5 AND 72),
     CONSTRAINT [CK_maintenance_events_cost] CHECK ([cost] BETWEEN 50 AND 20000),
     CONSTRAINT [CK_maintenance_events_currency] CHECK ([currency] = 'BRL'),
     CONSTRAINT [CK_maintenance_events_completed_at] CHECK ([completed_at] >= [started_at]),
     CONSTRAINT [FK_maintenance_events_machine_id] FOREIGN KEY ([machine_id])
-        REFERENCES [manufacturing].[machines] ([machine_id]),
+        REFERENCES [manufacturing].[machines] ([id]),
     CONSTRAINT [FK_maintenance_events_technician_id] FOREIGN KEY ([technician_id])
         REFERENCES [human_resources].[employees] ([id])
 );
--- Estimated row size: 16 + 22 + 16 + 10 + 40 + 4 + 7 + 7 + 5 + 9 + 3 = ~139 bytes
--- Plus row overhead (~18 bytes) = ~157 bytes per row
--- 1 million rows ≈ 150 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 16 + 10 + 40 + 4 + 7 + 7 + 5 + 9 + 3 = ~121 bytes
+-- Plus row overhead (~18 bytes) = ~139 bytes per row
+-- 1 million rows ≈ 133 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -55,7 +54,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Machine that was maintained. Refers to manufacturing.machines.machine_id (foreign key). NVARCHAR(12).',
+    @value = N'Machine that was maintained. Refers to manufacturing.machines.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'maintenance_events',
     @level2type = N'Column', @level2name = N'machine_id';

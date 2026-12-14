@@ -2,7 +2,7 @@
 CREATE TABLE [manufacturing].[quality_checks]
 (
     [id]                UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [production_run_id] UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [production_run_id] INT              NOT NULL, -- 4 bytes
     [inspector_id]      INT              NOT NULL, --  4 bytes
     [check_type]        VARCHAR(20)      NOT NULL, -- ~14 bytes avg (20 bytes max)
     [pass_rate]         DECIMAL(5, 4)    NOT NULL, -- 5 bytes
@@ -12,8 +12,8 @@ CREATE TABLE [manufacturing].[quality_checks]
     [checked_at]        DATETIME2(3)     NOT NULL, -- 7 bytes
     CONSTRAINT [PK_quality_checks] PRIMARY KEY ([checked_at], [id]),
     CONSTRAINT [UQ_quality_checks_id] UNIQUE NONCLUSTERED ([id], [checked_at]),
-    CONSTRAINT [FK_quality_checks_run] FOREIGN KEY ([production_run_id], [checked_at])
-        REFERENCES [manufacturing].[production_runs] ([id], [started_at]),
+    CONSTRAINT [FK_quality_checks_run] FOREIGN KEY ([production_run_id])
+        REFERENCES [manufacturing].[production_runs] ([id]),
     CONSTRAINT [CK_quality_checks_type] CHECK ([check_type] IN (
         'visual_inspection', 'functional_test', 'dimensional_check', 'stress_test', 'final_qa')),
     CONSTRAINT [CK_quality_checks_result] CHECK ([result] IN ('pass', 'fail')),
@@ -26,9 +26,9 @@ CREATE TABLE [manufacturing].[quality_checks]
     CONSTRAINT [FK_quality_checks_inspector_id] FOREIGN KEY ([inspector_id])
         REFERENCES [human_resources].[employees] ([id])
 );
--- Estimated row size: 16 + 16 + 4 + 14 + 5 + 4 + 2 + 4 + 7 = ~72 bytes
--- Plus row overhead (~14 bytes) = ~86 bytes per row
--- 1 million rows ≈ 82 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 4 + 14 + 5 + 4 + 2 + 4 + 7 = ~60 bytes
+-- Plus row overhead (~14 bytes) = ~74 bytes per row
+-- 1 million rows ≈ 71 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -55,7 +55,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Run that was inspected. Refers to manufacturing.production_runs.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Run that was inspected. Refers to manufacturing.production_runs.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'quality_checks',
     @level2type = N'Column', @level2name = N'production_run_id';
@@ -111,7 +111,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Copy of the run started_at, required by the composite foreign key. It is NOT the real inspection time. DATETIME2(3).',
+    @value = N'Date and time of the inspection. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'quality_checks',
     @level2type = N'Column', @level2name = N'checked_at';
