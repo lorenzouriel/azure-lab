@@ -20,6 +20,7 @@ reasoning. `Superseded` — replaced by a later ADR.
 | [0003](0003-cicd-with-github-actions.md) | GitHub Actions for CI/CD | OD13 | **Proposed** |
 | [0004](0004-single-repository-layout.md) | One repository for the whole platform | — | Accepted |
 | [0005](0005-sql-project-layout.md) | SQL project layout and target platforms | — | Accepted |
+| [0006](0006-data-warehouse-model-and-storage.md) | Warehouse star schema, ordered columnstore, event-date partitioning | OD09 (partly) | **Proposed** |
 
 This index is the authoritative status of each decision. PLAN.md section 19 is
 the requirements baseline and is not edited as decisions close — read it for
@@ -40,7 +41,7 @@ it can start — see [../../prd/workstreams.md](../../prd/workstreams.md).
 | OD06 | High-availability architecture | High | — |
 | OD07 | Database migration tooling and method | High | — |
 | OD08 | ERP data refresh and masking implementation | Medium | — |
-| OD09 | Data Warehouse sizing and storage architecture | High | — |
+| OD09 | Data Warehouse sizing and storage architecture | High | **Partly addressed** — storage design: 0006 (proposed). Service tier and sizing still open |
 | OD10 | Data ingestion frequency and latency requirements | Medium | — |
 | OD11 | API implementation technology | Medium | — |
 | OD12 | AI search and vector architecture | Medium | — |

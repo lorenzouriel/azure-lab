@@ -39,52 +39,61 @@ reason about.
 
 ## Source model
 
-The ERP holds nine tables across five schemas — `finance` (transactions,
-expenses, RCD Card transactions), `warehouse` (stock movements),
-`manufacturing` (production runs, quality checks, maintenance events) and
-`human_resources` (attendance, performance reviews).
+The ERP holds 28 tables in eight schemas: `master`, `sales`, `finance`,
+`warehouse`, `manufacturing`, `human_resources`, `marketing` and `support`.
+See [../../database/operational-erp/README.md](../../database/operational-erp/README.md).
+It was redesigned and no longer mirrors the on-premises source ERP.
 
-Facts worth knowing before designing the warehouse, from the schema's own
-column descriptions in
-`database/operational-erp/PostDeployment/Script.PostDeployment.sql`:
+Facts worth knowing before designing the warehouse, from the table and column
+descriptions in `database/operational-erp/Tables/`:
 
-- **Most tables are already partitioned monthly** on their event timestamp,
-  with partition functions in `operational-erp/Storage/pf_month_*.sql`. That
-  pattern is a starting point for the fact tables, not a template to copy —
-  analytical query patterns rarely match operational ones.
-- **The only true parent/child relationship is production_runs →
-  quality_checks**, via a composite FK on `(id, started_at)`. Everything else
-  that looks like a foreign key points at systems outside this database and is
-  unenforceable here. A conformed dimension cannot be derived from a join that
-  does not exist.
-- **Several columns are deliberately inconsistent** — `maintenance_events.factory`
-  is drawn independently of `machine_id`, so the two disagree;
-  `expenses.department` does not join to the real department list;
-  `rcd_card_transactions.card_id` is redrawn per row. Treat the existing
-  descriptions as the authority on what each column does and does not mean.
-- **Persisted computed columns carry the real semantics** —
+- **Foreign keys are declared and enforced** on numeric `_id` columns.
+- **Every table has an `INT IDENTITY` key and a `public_id` GUID.** The GUID
+  is the only identifier exposed outside the system.
+- **Order lines carry no customer or store, and no shipping or tax.** Those
+  live on the order header.
+- **There is no plant or department table.** `factory` and `department` are
+  free text.
+- **Statuses change after the event.** This applies to orders, payments,
+  invoices and returns, and to the delivery and receipt dates of shipments
+  and purchase orders. Movements, card transactions, ledger entries,
+  attendance and quality checks are append-only.
+- **Persisted computed columns carry the real semantics.**
   `stock_movements.signed_quantity` is what sums to a net position, not
-  `quantity`; `production_runs.yield_pct` can exceed 1.
+  `quantity`. `production_runs.yield_pct` and `quality_checks.pass_rate` are
+  per-row ratios that must not be averaged.
+- **`finance.transactions` does not balance.** It measures volume and is not
+  a ledger.
+- **Money is in BRL, MXN, EUR and USD**, with no exchange-rate source.
+- **Personal data is protected only by dynamic masking.** A copy does not
+  keep the masking.
+- **No partitioning, views or stored procedures exist in the ERP** since the
+  redesign.
 
 ## Warehouse design
 
-Start from the questions, not the table list. The existing reporting views in
-`operational-erp/Views/reporting.*` — plant yield, overtime leaderboard, card
-decline rate, warehouse position — are a direct statement of what the business
-already asks for. Check each candidate fact against one of them.
+The model is in
+[ADR-0006](architecture-decisions/0006-data-warehouse-model-and-storage.md)
+(Proposed):
 
-Design the conformed dimensions before the first fact table. Date, item,
-employee, cost centre and plant are shared across business processes, and a
-dimension conformed after two facts already use it has to be rebuilt.
+- conformed dimensions with surrogate keys and SCD Type 2 on customer,
+  product and employee;
+- phase 1 facts for sales, stock, inventory position, card transactions,
+  production and attendance;
+- ordered clustered columnstore on the large facts;
+- partitioning on the event date, monthly or yearly by volume. Partitions
+  are used to switch in reloads of facts that change, not for read speed.
 
-Conventions, grain rules and SCD guidance:
+Personal data is not loaded into the warehouse.
+
+The dimension and fact list, grains, conventions and SCD guidance:
 [../../database/data-warehouse/README.md](../../database/data-warehouse/README.md).
 
 ## Blocked on
 
-- **OD09** — sizing and storage architecture. PLAN.md section 10.2 says
-  "Azure SQL-based analytical database", which is a family, not a product. The
-  choice changes partitioning, columnstore behaviour and the cost model.
-- **OD10** — ingestion frequency and latency. Determines whether extraction is
-  nightly batch, intra-day incremental or change-tracking based, and therefore
-  what the source database must expose.
+- **OD09** — service tier and sizing. Columnstore needs DTU Standard S3 or
+  above, DTU Premium, or any vCore tier. The partition granularity in
+  ADR-0006 also waits on row counts per table from the source ERP.
+- **OD10** — ingestion frequency and latency. ADR-0006 assumes nightly
+  loads. This also decides whether extraction uses `updated_at` watermarks
+  or change tracking, and therefore what the source database must expose.
