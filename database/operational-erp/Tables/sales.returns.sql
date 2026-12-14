@@ -2,7 +2,7 @@
 CREATE TABLE [sales].[returns]
 (
     [id]            UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [order_id]      UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [order_id]      INT              NOT NULL, --  4 bytes
     [customer_id]   INT              NOT NULL, --  4 bytes
     [product_id]   INT              NOT NULL, -- 4 bytes
     [reason]        VARCHAR(30)      NOT NULL, -- ~13 bytes avg (30 bytes max)
@@ -21,9 +21,9 @@ CREATE TABLE [sales].[returns]
     CONSTRAINT [CK_returns_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_returns_quantity] CHECK ([quantity] > 0)
 );
--- Estimated row size: 16 + 16 + 4 + 13 + 4 + 8 + 7 + 9 + 3 = ~80 bytes
--- Plus row overhead (~14 bytes) = ~94 bytes per row
--- 1 million rows ≈ 90 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 4 + 4 + 13 + 4 + 8 + 7 + 9 + 3 = ~72 bytes
+-- Plus row overhead (~14 bytes) = ~86 bytes per row
+-- 1 million rows ≈ 82 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -50,7 +50,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Order being returned. Refers to sales.orders.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Order being returned. Refers to sales.orders.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
     @level2type = N'Column', @level2name = N'order_id';

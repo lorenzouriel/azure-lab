@@ -2,7 +2,7 @@
 CREATE TABLE [sales].[payments]
 (
     [id]             UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [order_id]       UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [order_id]       INT              NOT NULL, --  4 bytes
     [method]         VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
     [installments]   INT              NOT NULL, -- 4 bytes
     [status]         VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
@@ -16,9 +16,9 @@ CREATE TABLE [sales].[payments]
     CONSTRAINT [CK_payments_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_payments_installments] CHECK ([installments] >= 1)
 );
--- Estimated row size: 16 + 16 + 8 + 4 + 8 + 7 + 9 + 7 + 3 = ~78 bytes
--- Plus row overhead (~16 bytes) = ~94 bytes per row
--- 1 million rows ≈ 90 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 8 + 4 + 8 + 7 + 9 + 7 + 3 = ~66 bytes
+-- Plus row overhead (~16 bytes) = ~82 bytes per row
+-- 1 million rows ≈ 78 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -45,7 +45,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Order that was paid. Refers to sales.orders.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Order that was paid. Refers to sales.orders.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'payments',
     @level2type = N'Column', @level2name = N'order_id';

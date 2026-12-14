@@ -2,7 +2,7 @@
 CREATE TABLE [finance].[invoices]
 (
     [id]             UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [order_id]       UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
+    [order_id]       INT              NOT NULL, --  4 bytes
     [customer_id]    INT              NOT NULL, --  4 bytes
     [amount]         DECIMAL(19, 2)   NOT NULL, -- 9 bytes
     [currency]       CHAR(3)          NOT NULL, -- 3 bytes
@@ -18,9 +18,9 @@ CREATE TABLE [finance].[invoices]
     CONSTRAINT [CK_invoices_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_invoices_due_at] CHECK ([due_at] >= [issued_at])
 );
--- Estimated row size: 16 + 16 + 9 + 3 + 3 + 3 + 4 + 7 = ~61 bytes
--- Plus row overhead (~14 bytes) = ~75 bytes per row
--- 1 million rows ≈ 72 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 4 + 9 + 3 + 3 + 3 + 4 + 7 = ~53 bytes
+-- Plus row overhead (~14 bytes) = ~67 bytes per row
+-- 1 million rows ≈ 64 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -47,7 +47,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Order being billed. Refers to sales.orders.id (foreign key). An order can have more than one invoice. UNIQUEIDENTIFIER.',
+    @value = N'Order being billed. Refers to sales.orders.id (foreign key). An order can have more than one invoice. INT.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'invoices',
     @level2type = N'Column', @level2name = N'order_id';
