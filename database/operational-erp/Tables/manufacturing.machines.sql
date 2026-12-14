@@ -66,7 +66,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Factory where the machine is installed: Sao Paulo, Manaus or Monterrey. Trust this over maintenance_events.factory. NVARCHAR(20).',
+    @value = N'Factory where the machine is installed: Sao Paulo, Manaus or Monterrey. NVARCHAR(20).',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'machines',
     @level2type = N'Column', @level2name = N'factory';

@@ -1,34 +1,38 @@
 -- Quality inspections of production runs, one to three per run.
 CREATE TABLE [manufacturing].[quality_checks]
 (
-    [id]                UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [production_run_id] INT              NOT NULL, -- 4 bytes
-    [inspector_id]      INT              NOT NULL, --  4 bytes
-    [check_type]        VARCHAR(20)      NOT NULL, -- ~14 bytes avg (20 bytes max)
-    [pass_rate]         DECIMAL(5, 4)    NOT NULL, -- 5 bytes
-    [defects_found]     INT              NOT NULL, -- 4 bytes
-    [sample_size]       SMALLINT         NOT NULL, -- 2 bytes
-    [result]            VARCHAR(4)       NOT NULL, -- ~4 bytes avg (4 bytes max)
-    [checked_at]        DATETIME2(3)     NOT NULL, -- 7 bytes
-    CONSTRAINT [PK_quality_checks] PRIMARY KEY ([checked_at], [id]),
-    CONSTRAINT [UQ_quality_checks_id] UNIQUE NONCLUSTERED ([id], [checked_at]),
+    [id]                INT IDENTITY(1,1) NOT NULL, -- 4 bytes
+    [public_id]         UNIQUEIDENTIFIER  NOT NULL  -- 16 bytes
+        CONSTRAINT [DF_quality_checks_public_id] DEFAULT NEWID(),
+    [production_run_id] INT               NOT NULL, -- 4 bytes
+    [inspector_id]      INT               NOT NULL, -- 4 bytes
+    [check_type]        VARCHAR(20)       NOT NULL, -- ~14 bytes avg (20 bytes max)
+    [pass_rate]         DECIMAL(5, 4)     NOT NULL, -- 5 bytes
+    [defects_found]     INT               NOT NULL, -- 4 bytes
+    [sample_size]       SMALLINT          NOT NULL, -- 2 bytes
+    [result]            AS CAST(CASE WHEN [pass_rate] >= 0.95 THEN 'pass' ELSE 'fail' END AS VARCHAR(4)) PERSISTED NOT NULL, -- computed, stored, 4 bytes
+    [checked_at]        DATETIME2(3)      NOT NULL, -- 7 bytes
+    [status]            TINYINT           NOT NULL  -- 1 byte
+        CONSTRAINT [DF_quality_checks_status] DEFAULT 1,
+    [created_at]        DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_quality_checks_created_at] DEFAULT SYSUTCDATETIME(),
+    [updated_at]        DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_quality_checks_updated_at] DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT [PK_quality_checks] PRIMARY KEY ([id]),
+    CONSTRAINT [UQ_quality_checks_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_quality_checks_run] FOREIGN KEY ([production_run_id])
         REFERENCES [manufacturing].[production_runs] ([id]),
+    CONSTRAINT [FK_quality_checks_inspector_id] FOREIGN KEY ([inspector_id])
+        REFERENCES [human_resources].[employees] ([id]),
     CONSTRAINT [CK_quality_checks_type] CHECK ([check_type] IN (
         'visual_inspection', 'functional_test', 'dimensional_check', 'stress_test', 'final_qa')),
-    CONSTRAINT [CK_quality_checks_result] CHECK ([result] IN ('pass', 'fail')),
     CONSTRAINT [CK_quality_checks_pass_rate] CHECK ([pass_rate] BETWEEN 0 AND 1),
     CONSTRAINT [CK_quality_checks_sample_size] CHECK ([sample_size] BETWEEN 10 AND 99),
-    CONSTRAINT [CK_quality_checks_defects] CHECK ([defects_found] >= 0),
-
-    CONSTRAINT [CK_quality_checks_result_matches_rate] CHECK (
-        ([pass_rate] >= 0.95 AND [result] = 'pass') OR ([pass_rate] < 0.95 AND [result] = 'fail')),
-    CONSTRAINT [FK_quality_checks_inspector_id] FOREIGN KEY ([inspector_id])
-        REFERENCES [human_resources].[employees] ([id])
+    CONSTRAINT [CK_quality_checks_defects] CHECK ([defects_found] >= 0)
 );
--- Estimated row size: 16 + 4 + 4 + 14 + 5 + 4 + 2 + 4 + 7 = ~60 bytes
--- Plus row overhead (~14 bytes) = ~74 bytes per row
--- 1 million rows ≈ 71 MB (uncompressed, indexes not included)
+-- Estimated row size: 4 + 16 + 4 + 4 + 14 + 5 + 4 + 2 + 4 + 7 + 1 + 7 + 7 = ~79 bytes
+-- Plus row overhead (~14 bytes) = ~93 bytes per row
+-- 1 million rows ≈ 89 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -47,10 +51,18 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Unique identifier of the inspection. UNIQUEIDENTIFIER.',
+    @value = N'Internal numeric key, used by foreign keys and never exposed outside the system. INT.',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'quality_checks',
     @level2type = N'Column', @level2name = N'id';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Public identifier of the inspection, the only one shown to APIs and users. UNIQUEIDENTIFIER.',
+    @level0type = N'Schema', @level0name = N'manufacturing',
+    @level1type = N'Table',  @level1name = N'quality_checks',
+    @level2type = N'Column', @level2name = N'public_id';
 GO
 
 EXEC sp_addextendedproperty
@@ -103,7 +115,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Outcome: pass when pass_rate is at least 0.95, otherwise fail. VARCHAR(4).',
+    @value = N'Outcome: pass when pass_rate is at least 0.95, otherwise fail. Computed and stored. VARCHAR(4).',
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'quality_checks',
     @level2type = N'Column', @level2name = N'result';
@@ -115,4 +127,28 @@ EXEC sp_addextendedproperty
     @level0type = N'Schema', @level0name = N'manufacturing',
     @level1type = N'Table',  @level1name = N'quality_checks',
     @level2type = N'Column', @level2name = N'checked_at';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Record status: 1 = active, 0 = soft deleted. Higher values are reserved for business rules. TINYINT.',
+    @level0type = N'Schema', @level0name = N'manufacturing',
+    @level1type = N'Table',  @level1name = N'quality_checks',
+    @level2type = N'Column', @level2name = N'status';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time the record was created, in UTC. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'manufacturing',
+    @level1type = N'Table',  @level1name = N'quality_checks',
+    @level2type = N'Column', @level2name = N'created_at';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time of the last change, in UTC. The backend must set it on every update. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'manufacturing',
+    @level1type = N'Table',  @level1name = N'quality_checks',
+    @level2type = N'Column', @level2name = N'updated_at';
 GO
