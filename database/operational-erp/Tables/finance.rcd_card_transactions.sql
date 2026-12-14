@@ -1,26 +1,32 @@
 -- Purchases on the co-branded RCD Card consumer credit product, including declined and pending attempts.
 CREATE TABLE [finance].[rcd_card_transactions]
 (
-    [id]                UNIQUEIDENTIFIER NOT NULL,                                                       -- 16 bytes
-    [card_id]           CHAR(11)         MASKED WITH (FUNCTION = 'partial(0, "CARD-****", 2)') NOT NULL, -- 11 bytes
-    [customer_id]       INT              NOT NULL,                                                       --  4 bytes
-    [merchant_category] VARCHAR(16)      NOT NULL,                                                       -- ~9 bytes avg (16 bytes max)
-    [amount]            DECIMAL(9, 2)    NOT NULL,                                                       -- 5 bytes
-    [currency]          CHAR(3)          NOT NULL,                                                       -- 3 bytes
-    [status]            VARCHAR(10)      NOT NULL,                                                       -- ~8 bytes avg (10 bytes max)
-    [posted_at]         DATETIME2(3)     NOT NULL,                                                       -- 7 bytes
-    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY ([posted_at], [id]),
-    CONSTRAINT [UQ_rcd_card_transactions_id] UNIQUE NONCLUSTERED ([id], [posted_at]),
-    CONSTRAINT [CK_rcd_card_transactions_status] CHECK ([status] IN ('approved', 'declined', 'pending')),
+    [id]                      INT IDENTITY(1,1) NOT NULL, -- 4 bytes
+    [public_id]               UNIQUEIDENTIFIER  NOT NULL  -- 16 bytes
+        CONSTRAINT [DF_rcd_card_transactions_public_id] DEFAULT NEWID(),
+    [card_id]                 INT               NOT NULL, -- 4 bytes
+    [merchant_category]       VARCHAR(16)       NOT NULL, -- ~9 bytes avg (16 bytes max)
+    [amount]                  DECIMAL(9, 2)     NOT NULL, -- 5 bytes
+    [currency]                CHAR(3)           NOT NULL, -- 3 bytes
+    [card_transaction_status] VARCHAR(10)       NOT NULL, -- ~8 bytes avg (10 bytes max)
+    [posted_at]               DATETIME2(3)      NOT NULL, -- 7 bytes
+    [status]                  TINYINT           NOT NULL  -- 1 byte
+        CONSTRAINT [DF_rcd_card_transactions_status] DEFAULT 1,
+    [created_at]              DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_rcd_card_transactions_created_at] DEFAULT SYSUTCDATETIME(),
+    [updated_at]              DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_rcd_card_transactions_updated_at] DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY ([id]),
+    CONSTRAINT [UQ_rcd_card_transactions_public_id] UNIQUE ([public_id]),
+    CONSTRAINT [FK_rcd_card_transactions_card_id] FOREIGN KEY ([card_id])
+        REFERENCES [finance].[cards] ([id]),
+    CONSTRAINT [CK_rcd_card_transactions_card_transaction_status] CHECK ([card_transaction_status] IN ('approved', 'declined', 'pending')),
     CONSTRAINT [CK_rcd_card_transactions_currency] CHECK ([currency] = 'BRL'),
-    CONSTRAINT [CK_rcd_card_transactions_amount] CHECK ([amount] BETWEEN 5 AND 8000),
-    CONSTRAINT [CK_rcd_card_transactions_card_id] CHECK ([card_id] LIKE 'CARD-[0-9][0-9][0-9][0-9][0-9][0-9]'),
-    CONSTRAINT [FK_rcd_card_transactions_card] FOREIGN KEY ([card_id], [customer_id])
-        REFERENCES [finance].[cards] ([card_id], [customer_id])
+    CONSTRAINT [CK_rcd_card_transactions_amount] CHECK ([amount] BETWEEN 5 AND 8000)
 );
--- Estimated row size: 16 + 11 + 9 + 5 + 3 + 8 + 7 = ~59 bytes
--- Plus row overhead (~13 bytes) = ~72 bytes per row
--- 1 million rows ≈ 69 MB (uncompressed, indexes not included)
+-- Estimated row size: 4 + 16 + 4 + 9 + 5 + 3 + 8 + 7 + 1 + 7 + 7 = ~71 bytes
+-- Plus row overhead (~14 bytes) = ~85 bytes per row
+-- 1 million rows ≈ 81 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -39,7 +45,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Unique identifier of the card transaction. UNIQUEIDENTIFIER.',
+    @value = N'Internal numeric key, used by foreign keys and never exposed outside the system. INT.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
     @level2type = N'Column', @level2name = N'id';
@@ -47,18 +53,18 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Card used, masked for unprivileged users. Refers to finance.cards together with customer_id (foreign key). CHAR(11).',
+    @value = N'Public identifier of the card transaction, the only one shown to APIs and users. UNIQUEIDENTIFIER.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
-    @level2type = N'Column', @level2name = N'card_id';
+    @level2type = N'Column', @level2name = N'public_id';
 GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Holder of the card. Must match finance.cards.customer_id for this card_id (composite foreign key). INT.',
+    @value = N'Card used; its holder is the customer. Refers to finance.cards.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
-    @level2type = N'Column', @level2name = N'customer_id';
+    @level2type = N'Column', @level2name = N'card_id';
 GO
 
 EXEC sp_addextendedproperty
@@ -90,7 +96,7 @@ EXEC sp_addextendedproperty
     @value = N'Authorization outcome: approved, declined or pending. VARCHAR(10).',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
-    @level2type = N'Column', @level2name = N'status';
+    @level2type = N'Column', @level2name = N'card_transaction_status';
 GO
 
 EXEC sp_addextendedproperty
@@ -99,4 +105,28 @@ EXEC sp_addextendedproperty
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'rcd_card_transactions',
     @level2type = N'Column', @level2name = N'posted_at';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Record status: 1 = active, 0 = soft deleted. Higher values are reserved for business rules. TINYINT.',
+    @level0type = N'Schema', @level0name = N'finance',
+    @level1type = N'Table',  @level1name = N'rcd_card_transactions',
+    @level2type = N'Column', @level2name = N'status';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time the record was created, in UTC. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'finance',
+    @level1type = N'Table',  @level1name = N'rcd_card_transactions',
+    @level2type = N'Column', @level2name = N'created_at';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time of the last change, in UTC. The backend must set it on every update. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'finance',
+    @level1type = N'Table',  @level1name = N'rcd_card_transactions',
+    @level2type = N'Column', @level2name = N'updated_at';
 GO
