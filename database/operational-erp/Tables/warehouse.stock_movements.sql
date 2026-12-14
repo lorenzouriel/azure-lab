@@ -23,7 +23,7 @@ CREATE TABLE [warehouse].[stock_movements]
         CONSTRAINT [DF_stock_movements_created_at] DEFAULT SYSUTCDATETIME(),
     [updated_at]       DATETIME2(3)      NOT NULL  -- 7 bytes
         CONSTRAINT [DF_stock_movements_updated_at] DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT [PK_stock_movements] PRIMARY KEY ([id]),
+    CONSTRAINT [PK_stock_movements] PRIMARY KEY NONCLUSTERED ([id]),
     CONSTRAINT [UQ_stock_movements_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_stock_movements_product_id] FOREIGN KEY ([product_id])
         REFERENCES [master].[products] ([id]),

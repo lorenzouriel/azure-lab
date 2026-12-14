@@ -16,7 +16,7 @@ CREATE TABLE [finance].[rcd_card_transactions]
         CONSTRAINT [DF_rcd_card_transactions_created_at] DEFAULT SYSUTCDATETIME(),
     [updated_at]              DATETIME2(3)      NOT NULL  -- 7 bytes
         CONSTRAINT [DF_rcd_card_transactions_updated_at] DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY ([id]),
+    CONSTRAINT [PK_rcd_card_transactions] PRIMARY KEY NONCLUSTERED ([id]),
     CONSTRAINT [UQ_rcd_card_transactions_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_rcd_card_transactions_card_id] FOREIGN KEY ([card_id])
         REFERENCES [finance].[cards] ([id]),

@@ -18,7 +18,7 @@ CREATE TABLE [human_resources].[attendance]
         CONSTRAINT [DF_attendance_created_at] DEFAULT SYSUTCDATETIME(),
     [updated_at]        DATETIME2(3)      NOT NULL  -- 7 bytes
         CONSTRAINT [DF_attendance_updated_at] DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT [PK_attendance] PRIMARY KEY ([id]),
+    CONSTRAINT [PK_attendance] PRIMARY KEY NONCLUSTERED ([id]),
     CONSTRAINT [UQ_attendance_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_attendance_employee_id] FOREIGN KEY ([employee_id])
         REFERENCES [human_resources].[employees] ([id]),

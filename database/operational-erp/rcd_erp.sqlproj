@@ -108,6 +108,10 @@
   </ItemGroup>
 
   <ItemGroup Label="Indexes">
+    <Build Include="Indexes\finance.transactions.indexes.sql" />
+    <Build Include="Indexes\finance.rcd_card_transactions.indexes.sql" />
+    <Build Include="Indexes\warehouse.stock_movements.indexes.sql" />
+    <Build Include="Indexes\sales.order_items.indexes.sql" />
     <Build Include="Indexes\master.customers.indexes.sql" />
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
     <Build Include="Indexes\human_resources.attendance.indexes.sql" />

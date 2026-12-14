@@ -16,7 +16,7 @@ CREATE TABLE [sales].[order_items]
         CONSTRAINT [DF_order_items_created_at] DEFAULT SYSUTCDATETIME(),
     [updated_at]   DATETIME2(3)      NOT NULL  -- 7 bytes
         CONSTRAINT [DF_order_items_updated_at] DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT [PK_order_items] PRIMARY KEY ([id]),
+    CONSTRAINT [PK_order_items] PRIMARY KEY NONCLUSTERED ([id]),
     CONSTRAINT [UQ_order_items_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_order_items_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),

@@ -18,7 +18,7 @@ CREATE TABLE [finance].[transactions]
         CONSTRAINT [DF_transactions_created_at] DEFAULT SYSUTCDATETIME(),
     [updated_at]         DATETIME2(3)      NOT NULL  -- 7 bytes
         CONSTRAINT [DF_transactions_updated_at] DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT [PK_transactions] PRIMARY KEY ([id]),
+    CONSTRAINT [PK_transactions] PRIMARY KEY NONCLUSTERED ([id]),
     CONSTRAINT [UQ_transactions_public_id] UNIQUE ([public_id]),
     CONSTRAINT [FK_transactions_from_account_id] FOREIGN KEY ([from_account_id])
         REFERENCES [finance].[accounts] ([id]),
