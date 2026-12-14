@@ -111,7 +111,11 @@
     <Build Include="Indexes\finance.transactions.indexes.sql" />
     <Build Include="Indexes\finance.rcd_card_transactions.indexes.sql" />
     <Build Include="Indexes\warehouse.stock_movements.indexes.sql" />
+    <Build Include="Indexes\sales.orders.indexes.sql" />
     <Build Include="Indexes\sales.order_items.indexes.sql" />
+    <Build Include="Indexes\sales.payments.indexes.sql" />
+    <Build Include="Indexes\finance.invoices.indexes.sql" />
+    <Build Include="Indexes\sales.returns.indexes.sql" />
     <Build Include="Indexes\master.customers.indexes.sql" />
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
     <Build Include="Indexes\human_resources.attendance.indexes.sql" />
