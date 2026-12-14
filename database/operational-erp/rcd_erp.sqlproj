@@ -68,6 +68,8 @@
 
   <!-- Built first: the nine ERP tables hold foreign keys to these. -->
   <ItemGroup Label="Reference tables">
+    <Build Include="Tables\master.suppliers.sql" />
+    <Build Include="Tables\master.products.sql" />
     <Build Include="Tables\master.customers.sql" />
     <Build Include="Tables\human_resources.employees.sql" />
     <Build Include="Tables\master.warehouses.sql" />
@@ -92,8 +94,6 @@
   </ItemGroup>
 
   <ItemGroup Label="Commerce platform tables (from rcd-corp PostgreSQL)">
-    <Build Include="Tables\master.suppliers.sql" />
-    <Build Include="Tables\master.products.sql" />
     <Build Include="Tables\master.stores.sql" />
     <Build Include="Tables\sales.orders.sql" />
     <Build Include="Tables\sales.order_items.sql" />
