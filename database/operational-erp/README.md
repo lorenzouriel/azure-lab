@@ -11,7 +11,7 @@ migration section does not reflect this yet.
 | Path | Contents |
 |---|---|
 | `Tables/` | 28 tables, one file each, with their column descriptions |
-| `Indexes/` | Filtered unique indexes only |
+| `Indexes/` | One file per table: clustered, filtered unique and foreign key indexes |
 | `Security/` | Schemas |
 | `PostDeployment/` | Post-deployment script — reports the description count |
 | `Tests/` | Empty |
@@ -30,6 +30,56 @@ migration section does not reflect this yet.
 | `support` | `tickets` |
 
 The `maintenance`, `reporting` and `security` schemas exist and are empty.
+
+## Indexes
+
+Only rowstore clustered and nonclustered indexes. No partitioning.
+
+- **Clustered:** every table is clustered on its primary key `id`, except five
+  that are clustered on how they are read. Their primary key is nonclustered:
+
+  | Table | Clustered on |
+  |---|---|
+  | `finance.transactions` | `recorded_at`, `id` |
+  | `finance.rcd_card_transactions` | `posted_at`, `id` |
+  | `warehouse.stock_movements` | `moved_at`, `id` |
+  | `human_resources.attendance` | `worked_on`, `id` |
+  | `sales.order_items` | `order_id`, `id` |
+
+- **Unique:** `public_id` on every table, and the business codes (`sku`,
+  `account_code`, `card_code`, `machine_code`).
+- **Filtered unique** (`WHERE status <> 0`): customer `email` and
+  `cpf_or_cnpj`, employee `email`, one attendance record per employee per day,
+  one review per employee per period.
+- **Foreign keys:** every foreign key column leads a nonclustered index, often
+  with a second column for the usual filter or sort (for example
+  `orders (customer_id, ordered_at)`).
+
+## Ledger tables
+
+Ten tables are **updatable ledger tables**: every update and delete is kept and
+can be checked for tampering.
+
+| Schema | Tables |
+|---|---|
+| `finance` | `accounts`, `expenses`, `invoices`, `rcd_card_transactions`, `transactions` |
+| `sales` | `payments`, `returns` |
+| `warehouse` | `purchase_orders`, `shipments`, `stock_movements` |
+
+Each one gets, at deploy time:
+
+| Object | What it is |
+|---|---|
+| `<table>_history` | Previous versions of changed and deleted rows. Read-only |
+| `<table>_ledger` | View of every change: the table's columns plus `ledger_transaction_id`, `ledger_sequence_number` and `ledger_operation_type_desc` (an update is a DELETE plus an INSERT) |
+| 4 hidden `BIGINT` columns | `ledger_start_transaction_id`, `ledger_end_transaction_id`, `ledger_start_sequence_number`, `ledger_end_sequence_number`, filled by SQL Server |
+
+The history tables and views are not files in this project; SQL Server creates
+them from the `WITH (SYSTEM_VERSIONING ..., LEDGER ...)` clause. The deployed
+database therefore has 38 tables and 10 views.
+
+Tables holding personal data (customers, employees, cards) are not ledger
+tables: their history could not be erased for an LGPD request.
 
 ## Conventions
 
@@ -65,14 +115,22 @@ Naming:
   `order_items.line_total`, `quality_checks.result`,
   `attendance.overtime_h` and `clocked_hours`, `production_runs.yield_pct`,
   and `stock_movements.signed_quantity` and `extended_cost`.
+- **Ledger tables cannot be truncated**, their history cannot be edited or
+  deleted, and they cannot be turned back into normal tables. Dropping a
+  column keeps it hidden in the table and its history.
 - **Not enforced:** a return's `quantity` can exceed the quantity ordered.
 - **Personal data is masked** for unprivileged users: customer and employee
   details and card codes. No database roles are defined yet.
 
 ## Not in the schema yet
 
-Indexes on foreign keys, partitioning, views, database roles, row-level
-security and stored procedures were removed in the redesign.
+Partitioning, views, database roles, row-level security and stored
+procedures were removed in the redesign.
+
+Ledger verification is not set up: `sp_verify_database_ledger` needs
+`ALLOW_SNAPSHOT_ISOLATION ON` and digests stored where they cannot be changed,
+such as immutable Azure Storage. Without them the history is kept, but
+tampering cannot be proven.
 
 ## Building
 
