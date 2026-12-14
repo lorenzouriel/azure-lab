@@ -135,6 +135,10 @@
     <Build Include="Indexes\human_resources.performance_reviews.indexes.sql" />
   </ItemGroup>
 
+  <ItemGroup Label="Roles (after the tables they grant on)">
+    <Build Include="Security\roles.sql" />
+  </ItemGroup>
+
   <ItemGroup>
     <PostDeploy Include="PostDeployment\Script.PostDeployment.sql" />
   </ItemGroup>
