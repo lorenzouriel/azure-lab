@@ -7,8 +7,8 @@ CREATE TABLE [finance].[invoices]
     [order_id]       INT               NOT NULL, -- 4 bytes
     [amount]         DECIMAL(19, 2)    NOT NULL, -- 9 bytes
     [currency]       CHAR(3)           NOT NULL, -- 3 bytes
-    [issued_at]      DATE              NOT NULL, -- 3 bytes
-    [due_at]         DATE              NOT NULL, -- 3 bytes
+    [issued_on]      DATE              NOT NULL, -- 3 bytes
+    [due_on]         DATE              NOT NULL, -- 3 bytes
     [invoice_status] VARCHAR(20)       NOT NULL, -- ~4 bytes avg (20 bytes max)
     [payment_method] VARCHAR(20)       NOT NULL, -- ~7 bytes avg (20 bytes max)
     [status]         TINYINT           NOT NULL  -- 1 byte
@@ -22,7 +22,7 @@ CREATE TABLE [finance].[invoices]
     CONSTRAINT [FK_invoices_order_id] FOREIGN KEY ([order_id])
         REFERENCES [sales].[orders] ([id]),
     CONSTRAINT [CK_invoices_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
-    CONSTRAINT [CK_invoices_due_at] CHECK ([due_at] >= [issued_at])
+    CONSTRAINT [CK_invoices_due_on] CHECK ([due_on] >= [issued_on])
 );
 -- Estimated row size: 4 + 16 + 4 + 9 + 3 + 3 + 3 + 4 + 7 + 1 + 7 + 7 = ~68 bytes
 -- Plus row overhead (~14 bytes) = ~82 bytes per row
@@ -88,15 +88,15 @@ EXEC sp_addextendedproperty
     @value = N'Date the invoice was issued. DATE.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'invoices',
-    @level2type = N'Column', @level2name = N'issued_at';
+    @level2type = N'Column', @level2name = N'issued_on';
 GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Payment due date; never before issued_at. DATE.',
+    @value = N'Payment due date; never before issued_on. DATE.',
     @level0type = N'Schema', @level0name = N'finance',
     @level1type = N'Table',  @level1name = N'invoices',
-    @level2type = N'Column', @level2name = N'due_at';
+    @level2type = N'Column', @level2name = N'due_on';
 GO
 
 EXEC sp_addextendedproperty

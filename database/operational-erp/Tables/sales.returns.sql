@@ -1,29 +1,32 @@
 -- Product returns and refunds requested against orders.
 CREATE TABLE [sales].[returns]
 (
-    [id]            UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
-    [order_id]      INT              NOT NULL, --  4 bytes
-    [customer_id]   INT              NOT NULL, --  4 bytes
-    [product_id]   INT              NOT NULL, -- 4 bytes
-    [reason]        VARCHAR(30)      NOT NULL, -- ~13 bytes avg (30 bytes max)
-    [quantity]      INT              NOT NULL, -- 4 bytes
-    [status]        VARCHAR(20)      NOT NULL, -- ~8 bytes avg (20 bytes max)
-    [created_at]    DATETIME2(3)     NOT NULL, -- 7 bytes
-    [refund_amount] DECIMAL(19, 2)   NOT NULL, -- 9 bytes
-    [currency]      CHAR(3)          NOT NULL, -- 3 bytes
+    [id]             INT IDENTITY(1,1) NOT NULL, -- 4 bytes
+    [public_id]      UNIQUEIDENTIFIER  NOT NULL  -- 16 bytes
+        CONSTRAINT [DF_returns_public_id] DEFAULT NEWID(),
+    [order_item_id]  INT               NOT NULL, -- 4 bytes
+    [reason]         VARCHAR(30)       NOT NULL, -- ~13 bytes avg (30 bytes max)
+    [quantity]       INT               NOT NULL, -- 4 bytes
+    [return_status]  VARCHAR(20)       NOT NULL, -- ~8 bytes avg (20 bytes max)
+    [requested_at]   DATETIME2(3)      NOT NULL, -- 7 bytes
+    [refund_amount]  DECIMAL(19, 2)    NOT NULL, -- 9 bytes
+    [currency]       CHAR(3)           NOT NULL, -- 3 bytes
+    [status]         TINYINT           NOT NULL  -- 1 byte
+        CONSTRAINT [DF_returns_status] DEFAULT 1,
+    [created_at]     DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_returns_created_at] DEFAULT SYSUTCDATETIME(),
+    [updated_at]     DATETIME2(3)      NOT NULL  -- 7 bytes
+        CONSTRAINT [DF_returns_updated_at] DEFAULT SYSUTCDATETIME(),
     CONSTRAINT [PK_returns] PRIMARY KEY ([id]),
-    CONSTRAINT [FK_returns_order_id] FOREIGN KEY ([order_id])
-        REFERENCES [sales].[orders] ([id]),
-    CONSTRAINT [FK_returns_customer_id] FOREIGN KEY ([customer_id])
-        REFERENCES [master].[customers] ([id]),
-    CONSTRAINT [FK_returns_product_id] FOREIGN KEY ([product_id])
-        REFERENCES [master].[products] ([id]),
+    CONSTRAINT [UQ_returns_public_id] UNIQUE ([public_id]),
+    CONSTRAINT [FK_returns_order_item_id] FOREIGN KEY ([order_item_id])
+        REFERENCES [sales].[order_items] ([id]),
     CONSTRAINT [CK_returns_currency] CHECK ([currency] IN ('BRL', 'MXN', 'EUR', 'USD')),
     CONSTRAINT [CK_returns_quantity] CHECK ([quantity] > 0)
 );
--- Estimated row size: 16 + 4 + 4 + 4 + 13 + 4 + 8 + 7 + 9 + 3 = ~72 bytes
--- Plus row overhead (~14 bytes) = ~86 bytes per row
--- 1 million rows ≈ 82 MB (uncompressed, indexes not included)
+-- Estimated row size: 4 + 16 + 4 + 13 + 4 + 8 + 7 + 9 + 3 + 1 + 7 + 7 = ~83 bytes
+-- Plus row overhead (~14 bytes) = ~97 bytes per row
+-- 1 million rows ≈ 93 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -42,7 +45,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Unique identifier of the return. UNIQUEIDENTIFIER.',
+    @value = N'Internal numeric key, used by foreign keys and never exposed outside the system. INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
     @level2type = N'Column', @level2name = N'id';
@@ -50,26 +53,18 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Order being returned. Refers to sales.orders.id (foreign key). INT.',
+    @value = N'Public identifier of the return, the only one shown to APIs and users. UNIQUEIDENTIFIER.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'order_id';
+    @level2type = N'Column', @level2name = N'public_id';
 GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Customer returning. Refers to master.customers.id (foreign key). INT.',
+    @value = N'Order line being returned; its order, product and customer follow from it. Refers to sales.order_items.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'customer_id';
-GO
-
-EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Product returned. Refers to master.products.id (foreign key). INT.',
-    @level0type = N'Schema', @level0name = N'sales',
-    @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'product_id';
+    @level2type = N'Column', @level2name = N'order_item_id';
 GO
 
 EXEC sp_addextendedproperty
@@ -82,7 +77,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Units returned; greater than zero. INT.',
+    @value = N'Units returned; greater than zero. Not checked against the quantity ordered. INT.',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
     @level2type = N'Column', @level2name = N'quantity';
@@ -93,15 +88,15 @@ EXEC sp_addextendedproperty
     @value = N'Return state: requested, approved, received, refunded or rejected. VARCHAR(20).',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'status';
+    @level2type = N'Column', @level2name = N'return_status';
 GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Date and time the return was requested. DATETIME2(3).',
+    @value = N'Date and time the customer requested the return. DATETIME2(3).',
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
-    @level2type = N'Column', @level2name = N'created_at';
+    @level2type = N'Column', @level2name = N'requested_at';
 GO
 
 EXEC sp_addextendedproperty
@@ -118,4 +113,28 @@ EXEC sp_addextendedproperty
     @level0type = N'Schema', @level0name = N'sales',
     @level1type = N'Table',  @level1name = N'returns',
     @level2type = N'Column', @level2name = N'currency';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Record status: 1 = active, 0 = soft deleted. Higher values are reserved for business rules. TINYINT.',
+    @level0type = N'Schema', @level0name = N'sales',
+    @level1type = N'Table',  @level1name = N'returns',
+    @level2type = N'Column', @level2name = N'status';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time the record was created, in UTC. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'sales',
+    @level1type = N'Table',  @level1name = N'returns',
+    @level2type = N'Column', @level2name = N'created_at';
+GO
+
+EXEC sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Date and time of the last change, in UTC. The backend must set it on every update. DATETIME2(3).',
+    @level0type = N'Schema', @level0name = N'sales',
+    @level1type = N'Table',  @level1name = N'returns',
+    @level2type = N'Column', @level2name = N'updated_at';
 GO
