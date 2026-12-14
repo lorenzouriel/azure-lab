@@ -124,6 +124,12 @@
     <Build Include="Indexes\warehouse.shipments.indexes.sql" />
     <Build Include="Indexes\warehouse.purchase_orders.indexes.sql" />
     <Build Include="Indexes\master.customers.indexes.sql" />
+    <Build Include="Indexes\master.products.indexes.sql" />
+    <Build Include="Indexes\master.stores.indexes.sql" />
+    <Build Include="Indexes\master.warehouses.indexes.sql" />
+    <Build Include="Indexes\marketing.campaigns.indexes.sql" />
+    <Build Include="Indexes\marketing.leads.indexes.sql" />
+    <Build Include="Indexes\support.tickets.indexes.sql" />
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
     <Build Include="Indexes\human_resources.attendance.indexes.sql" />
     <Build Include="Indexes\human_resources.performance_reviews.indexes.sql" />
