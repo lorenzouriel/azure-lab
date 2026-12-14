@@ -8,3 +8,8 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_attendance_employee_day]
     ON [human_resources].[attendance] ([employee_id], [worked_on])
     WHERE [status] <> 0;
 GO
+
+-- Unfiltered, so lookups and the foreign key check that include deleted rows can use it.
+CREATE NONCLUSTERED INDEX [IX_attendance_employee_id]
+    ON [human_resources].[attendance] ([employee_id], [worked_on]);
+GO
