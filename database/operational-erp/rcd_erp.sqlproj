@@ -110,6 +110,8 @@
   <ItemGroup Label="Indexes">
     <Build Include="Indexes\master.customers.indexes.sql" />
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
+    <Build Include="Indexes\human_resources.attendance.indexes.sql" />
+    <Build Include="Indexes\human_resources.performance_reviews.indexes.sql" />
   </ItemGroup>
 
   <ItemGroup>

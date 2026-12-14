@@ -1,0 +1,5 @@
+-- human_resources.attendance -- one record per employee per day, ignoring soft deletes.
+CREATE UNIQUE NONCLUSTERED INDEX [UX_attendance_employee_day]
+    ON [human_resources].[attendance] ([employee_id], [worked_on])
+    WHERE [status] <> 0;
+GO
