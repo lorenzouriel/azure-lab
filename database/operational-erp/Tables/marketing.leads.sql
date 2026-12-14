@@ -4,7 +4,7 @@ CREATE TABLE [marketing].[leads]
     [id]                UNIQUEIDENTIFIER NOT NULL, -- 16 bytes
     [customer_id]       INT              NOT NULL, --  4 bytes
     [source]            VARCHAR(30)      NOT NULL, -- ~10 bytes avg (30 bytes max)
-    [campaign_id]       UNIQUEIDENTIFIER NULL,     -- 16 bytes
+    [campaign_id]       INT              NULL,     --  4 bytes
     [status]            VARCHAR(20)      NOT NULL, -- ~4 bytes avg (20 bytes max)
     [score]             INT              NOT NULL, -- 4 bytes
     [created_at]        DATETIME2(3)     NOT NULL, -- 7 bytes
@@ -19,9 +19,9 @@ CREATE TABLE [marketing].[leads]
         REFERENCES [human_resources].[employees] ([id]),
     CONSTRAINT [CK_leads_score] CHECK ([score] BETWEEN 0 AND 100)
 );
--- Estimated row size: 16 + 4 + 10 + 16 + 4 + 4 + 7 + 7 + 4 = ~72 bytes
--- Plus row overhead (~14 bytes) = ~86 bytes per row
--- 1 million rows ≈ 82 MB (uncompressed, indexes not included)
+-- Estimated row size: 16 + 4 + 10 + 4 + 4 + 4 + 7 + 7 + 4 = ~60 bytes
+-- Plus row overhead (~14 bytes) = ~74 bytes per row
+-- 1 million rows ≈ 71 MB (uncompressed, indexes not included)
 GO
 
 ------------------------------------------------------------
@@ -64,7 +64,7 @@ GO
 
 EXEC sp_addextendedproperty
     @name = N'MS_Description',
-    @value = N'Campaign that produced the lead. Refers to marketing.campaigns.id (foreign key). UNIQUEIDENTIFIER.',
+    @value = N'Campaign that produced the lead. Refers to marketing.campaigns.id (foreign key). INT.',
     @level0type = N'Schema', @level0name = N'marketing',
     @level1type = N'Table',  @level1name = N'leads',
     @level2type = N'Column', @level2name = N'campaign_id';

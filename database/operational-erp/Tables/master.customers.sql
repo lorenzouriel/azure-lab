@@ -12,7 +12,7 @@ CREATE TABLE [master].[customers]
     [country]           CHAR(2)           NOT NULL,                                                 -- 2 bytes
     [state]             NVARCHAR(60)      NOT NULL,                                                 -- ~16 bytes avg (120 bytes max)
     [city]              NVARCHAR(80)      NOT NULL,                                                 -- ~26 bytes avg (160 bytes max)
-    [signup_date]       DATE              NOT NULL,                                                 -- 3 bytes
+    [signed_up_on]      DATE              NOT NULL,                                                 -- 3 bytes
     [ltv_tier]          VARCHAR(10)       NOT NULL,                                                 -- ~6 bytes avg (10 bytes max)
     [preferred_channel] VARCHAR(20)       NOT NULL,                                                 -- ~7 bytes avg (20 bytes max)
     [loyalty_points]    INT               NOT NULL,                                                 -- 4 bytes
@@ -130,7 +130,7 @@ EXEC sp_addextendedproperty
     @value = N'Date the customer registered. DATE.',
     @level0type = N'Schema', @level0name = N'master',
     @level1type = N'Table',  @level1name = N'customers',
-    @level2type = N'Column', @level2name = N'signup_date';
+    @level2type = N'Column', @level2name = N'signed_up_on';
 GO
 
 EXEC sp_addextendedproperty

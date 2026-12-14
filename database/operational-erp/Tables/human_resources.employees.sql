@@ -9,7 +9,7 @@ CREATE TABLE [human_resources].[employees]
     [department]      NVARCHAR(30)     NOT NULL,                                                 -- ~18 bytes avg (60 bytes max)
     [role]            NVARCHAR(50)     NOT NULL,                                                 -- ~37 bytes avg (100 bytes max)
     [manager_id]      INT              NULL,                                                     --  4 bytes
-    [hire_date]       DATE             NOT NULL,                                                 -- 3 bytes
+    [hired_on]        DATE             NOT NULL,                                                 -- 3 bytes
     [salary]          DECIMAL(19, 2)   MASKED WITH (FUNCTION = 'default()') NOT NULL,            -- 9 bytes
     [location]        NVARCHAR(40)     NOT NULL,                                                 -- ~23 bytes avg (80 bytes max)
     [employment_type] VARCHAR(20)      NOT NULL,                                                 -- ~9 bytes avg (20 bytes max)
@@ -106,7 +106,7 @@ EXEC sp_addextendedproperty
     @value = N'Date the employee was hired. DATE.',
     @level0type = N'Schema', @level0name = N'human_resources',
     @level1type = N'Table',  @level1name = N'employees',
-    @level2type = N'Column', @level2name = N'hire_date';
+    @level2type = N'Column', @level2name = N'hired_on';
 GO
 
 EXEC sp_addextendedproperty

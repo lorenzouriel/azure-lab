@@ -15,7 +15,7 @@ CREATE TABLE [master].[products]
     [margin]      DECIMAL(6, 4)    NOT NULL, -- 5 bytes
     [supplier_id] INT              NOT NULL, -- 4 bytes
     [weight_kg]   DECIMAL(8, 2)    NOT NULL, -- 5 bytes
-    [launch_date] DATE             NOT NULL, -- 3 bytes
+    [launched_on] DATE             NOT NULL, -- 3 bytes
     [is_active]   BIT              NOT NULL, -- 1 byte
     [status]      TINYINT           NOT NULL  -- 1 byte
         CONSTRAINT [DF_products_status] DEFAULT 1,
@@ -158,7 +158,7 @@ EXEC sp_addextendedproperty
     @value = N'Date the product was launched. DATE.',
     @level0type = N'Schema', @level0name = N'master',
     @level1type = N'Table',  @level1name = N'products',
-    @level2type = N'Column', @level2name = N'launch_date';
+    @level2type = N'Column', @level2name = N'launched_on';
 GO
 
 EXEC sp_addextendedproperty

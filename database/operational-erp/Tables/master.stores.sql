@@ -9,7 +9,7 @@ CREATE TABLE [master].[stores]
     [country]             CHAR(2)          NOT NULL, -- 2 bytes
     [city]                NVARCHAR(60)     NOT NULL, -- ~24 bytes avg (120 bytes max)
     [type]                VARCHAR(20)      NOT NULL, -- ~7 bytes avg (20 bytes max)
-    [opening_date]        DATE             NOT NULL, -- 3 bytes
+    [opened_on]           DATE             NOT NULL, -- 3 bytes
     [size_sqm]            INT              NOT NULL, -- 4 bytes
     [manager_employee_id] INT              NULL,     --  4 bytes
     [status]              TINYINT           NOT NULL  -- 1 byte
@@ -103,7 +103,7 @@ EXEC sp_addextendedproperty
     @value = N'Date the store opened. DATE.',
     @level0type = N'Schema', @level0name = N'master',
     @level1type = N'Table',  @level1name = N'stores',
-    @level2type = N'Column', @level2name = N'opening_date';
+    @level2type = N'Column', @level2name = N'opened_on';
 GO
 
 EXEC sp_addextendedproperty
