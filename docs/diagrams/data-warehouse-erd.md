@@ -8,6 +8,10 @@ Dimension columns follow the batch 1 design in
 **Fact columns and junk dimensions are provisional** until batch 2 designs
 them.
 
+**No ERP `id` appears anywhere in the warehouse** (ADR-0006). Dimensions use
+the ERP `public_id` as their business key. Whether a fact carries its source
+row's `public_id`, or no source identifier at all, is decided in batch 2.
+
 All tables are in the `dw` schema. Types are simplified for Mermaid: `int`
 stands for `INT`, `decimal` for the `DECIMAL` precision of the source column.
 
@@ -55,8 +59,8 @@ dimension takes in that fact: for example, `fact_gl_transaction` refers to
 
 Shared columns not repeated in each box:
 
-- **Every dimension loaded from the ERP** has `public_id`, `is_deleted`,
-  `row_hash` and `loaded_at`.
+- **Every dimension loaded from the ERP** has `is_deleted`, `row_hash` and
+  `loaded_at`.
 - **The three SCD Type 2 dimensions** also have `valid_from`, `valid_to` and
   `is_current`.
 
@@ -81,7 +85,7 @@ erDiagram
     }
     dim_customer {
         int customer_key PK
-        int customer_id "business key"
+        uniqueidentifier public_id "business key"
         varchar segment "SCD2"
         varchar ltv_tier "SCD2"
         char country "SCD2"
@@ -92,13 +96,13 @@ erDiagram
     }
     dim_product {
         int product_key PK
-        int product_id "business key"
+        uniqueidentifier public_id "business key"
         varchar sku
         nvarchar name
         nvarchar category "SCD2"
         nvarchar subcategory "SCD2"
         nvarchar brand "SCD2"
-        int supplier_id "SCD2"
+        uniqueidentifier supplier_public_id "SCD2"
         nvarchar supplier_name
         char supplier_country
         decimal cost "SCD2"
@@ -110,19 +114,19 @@ erDiagram
     }
     dim_employee {
         int employee_key PK
-        int employee_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar department "SCD2"
         nvarchar role "SCD2"
         varchar level "SCD2"
         nvarchar location "SCD2"
-        int manager_employee_id "SCD2, business key"
-        char country
+        uniqueidentifier manager_public_id "SCD2"
+        char country "SCD2"
         varchar employment_type
         date hired_on
     }
     dim_supplier {
         int supplier_key PK
-        int supplier_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar name
         char country
         decimal rating
@@ -132,7 +136,7 @@ erDiagram
     }
     dim_store {
         int store_key PK
-        int store_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar name
         nvarchar region
         char country
@@ -143,12 +147,13 @@ erDiagram
     }
     dim_warehouse {
         int warehouse_key PK
-        int warehouse_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar name
         nvarchar location
         char country
         int capacity_m3
         varchar warehouse_type
+        uniqueidentifier manager_public_id "nullable"
     }
     dim_plant {
         int plant_key PK
@@ -157,7 +162,7 @@ erDiagram
     }
     dim_machine {
         int machine_key PK
-        int machine_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar machine_code
         nvarchar plant_name
         nvarchar model
@@ -166,7 +171,7 @@ erDiagram
     }
     dim_account {
         int account_key PK
-        int account_id "business key"
+        uniqueidentifier public_id "business key"
         char account_code
         nvarchar name
         varchar account_type
@@ -174,13 +179,13 @@ erDiagram
     }
     dim_card {
         int card_key PK
-        int card_id "business key"
+        uniqueidentifier public_id "business key"
         varchar card_status
         date issued_on
     }
     dim_campaign {
         int campaign_key PK
-        int campaign_id "business key"
+        uniqueidentifier public_id "business key"
         nvarchar name
         varchar campaign_type
         varchar channel
@@ -191,7 +196,7 @@ erDiagram
         char currency
         varchar target_segment
         varchar campaign_status
-        int owner_employee_id "business key"
+        uniqueidentifier owner_public_id
     }
     dim_currency {
         smallint currency_key PK
@@ -221,8 +226,7 @@ erDiagram
         int store_key FK
         smallint currency_key FK
         int order_profile_key FK
-        int order_id "degenerate"
-        int order_item_id "degenerate, grain"
+        uniqueidentifier order_item_public_id "degenerate, or none: batch 2"
         int quantity
         decimal unit_price
         decimal gross_amount
@@ -271,7 +275,7 @@ erDiagram
         int product_key FK
         int warehouse_key FK
         tinyint movement_type_key FK
-        int stock_movement_id "degenerate, grain"
+        uniqueidentifier stock_movement_public_id "degenerate, or none: batch 2"
         int quantity "always positive"
         int signed_quantity "sums to net position"
         decimal unit_cost
@@ -317,7 +321,7 @@ erDiagram
         int customer_key FK "via the card"
         smallint currency_key FK
         int card_txn_profile_key FK
-        int card_transaction_id "degenerate, grain"
+        uniqueidentifier card_transaction_public_id "degenerate, or none: batch 2"
         decimal amount
         tinyint is_approved
         tinyint is_declined
@@ -353,7 +357,7 @@ erDiagram
         int plant_key FK
         int operator_employee_key FK
         int run_profile_key FK
-        int production_run_id "degenerate, grain"
+        uniqueidentifier production_run_public_id "degenerate, or none: batch 2"
         int planned_qty
         int actual_qty
         tinyint is_completed
@@ -385,7 +389,7 @@ erDiagram
         int work_date_key FK
         int employee_key FK
         tinyint attendance_status_key FK
-        int attendance_id "degenerate, grain"
+        uniqueidentifier attendance_public_id "degenerate, or none: batch 2"
         decimal hours_worked
         decimal overtime_h
         tinyint is_present

@@ -1,6 +1,9 @@
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 Project("{42EA0DBD-9CF1-443E-919E-BE9C484E4577}") = "rcd_erp", "operational-erp\rcd_erp.sqlproj", "{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}"
+EndProject
+Project("{42EA0DBD-9CF1-443E-919E-BE9C484E4577}") = "rcd_dw", "data-warehouse\rcd_dw.sqlproj", "{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -12,5 +15,12 @@ Global
 		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3F7C1E24-9B5A-4D3E-8C17-2A6F90B4E551}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

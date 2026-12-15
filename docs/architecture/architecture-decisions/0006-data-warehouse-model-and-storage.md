@@ -59,28 +59,44 @@ Every dimension has:
 
 - an `INT` surrogate key `<entity>_key`,
 - an unknown member at `-1`,
-- the ERP `id` kept as its business key.
+- the ERP `public_id` as its business key.
+
+**The ERP's internal `id` never leaves the ERP.** The ERP's own rule is that
+`id` is used by foreign keys and never exposed. The warehouse feeds the APIs,
+so it sits outside that boundary. Sequential ids would reveal volumes (how
+many customers exist) and invite enumeration. `public_id` is the one
+identifier used everywhere outside the ERP: warehouse, APIs and reports.
+
+References from one dimension to another source entity use that entity's
+`public_id` too: `supplier_public_id` on `dim_product`, `manager_public_id`
+on `dim_employee`, `owner_public_id` on `dim_campaign`.
 
 | Dimension | Source | SCD | Notes |
 |---|---|---|---|
 | `dim_date` | generated | — | Key is `yyyymmdd`. Role-plays issued, due, expected and delivered dates. |
-| `dim_customer` | `master.customers` | 2 on segment, ltv_tier, state, city, preferred_channel | No name, email, phone or CPF/CNPJ |
-| `dim_product` | `products` + `suppliers` | 2 on category, subcategory, brand, supplier; 1 otherwise | Supplier name and country flattened in. Price and cost live in the facts. |
+| `dim_customer` | `master.customers` | 2 on segment, ltv_tier, country, state, city, preferred_channel | No name, email, phone or CPF/CNPJ |
+| `dim_product` | `products` + `suppliers` | 2 on category, subcategory, brand, supplier, cost, price, currency; 1 otherwise | Supplier name and country flattened in. Cost and price are Type 2 because `order_items` has no cost: the version valid on the order date is the only source of historical cost. |
 | `dim_supplier` | `master.suppliers` | 1 | For purchase orders |
 | `dim_store` | `master.stores` | 1 | |
 | `dim_warehouse` | `master.warehouses` | 1 | |
-| `dim_employee` | `human_resources.employees` | 2 on department, role, level, location, manager | No salary, name or email. Role-plays operator, inspector, technician, approver, reviewer, agent, owner. |
+| `dim_employee` | `human_resources.employees` | 2 on department, role, level, location, country, manager | No salary, name or email. Role-plays operator, inspector, technician, approver, reviewer, agent, owner. |
 | `dim_plant` | distinct `factory` values | 1 | Conformed across production, quality and maintenance |
-| `dim_machine` | `manufacturing.machines` | 1 | Carries its `plant_key` |
+| `dim_machine` | `manufacturing.machines` | 1 | Plant name flattened in from `factory`. It does not point at `dim_plant`: facts carry their own `plant_key`. |
 | `dim_account` | `finance.accounts` | 1 | Role-plays from and to accounts |
 | `dim_card` | `finance.cards` | 1 | No card code |
 | `dim_campaign` | `marketing.campaigns` | 1 | |
 | `dim_currency` | the four codes | — | |
 | Junk dimensions | statuses and channels per process | — | For example, `dim_order_profile` holds channel, marketplace, order_status and has_promo. |
 
-Facts keep the source `id` as an `INT` degenerate key, never `public_id`:
-GUIDs compress poorly in columnstore. If the APIs need lookup by
-`public_id`, a narrow rowstore mapping table serves it.
+**Facts carry no ERP `id` either.** Whether a fact carries the source row's
+`public_id` as a degenerate key is decided per fact in batch 2, once volumes
+are known. The alternative is no source identifier at all. The trade-off:
+
+- **`public_id` on the fact:** 16 random bytes per row that barely compress
+  in columnstore, about 1.6 GB per 100M rows.
+- **No source identifier:** reloads still work, because they replace whole
+  partitions. But testing grain uniqueness and tracing a row back to the
+  ERP get harder.
 
 ### 2. Facts, each with a declared grain
 
@@ -220,13 +236,18 @@ These are not loaded:
 | A separate fact for the order header | Splits one business process across two tables of different grain. Allocating shipping and tax to lines keeps sales reporting on one table. |
 | Rowstore B-tree facts with page compression | Several times larger, and no batch mode on the aggregate scans that dominate warehouse queries |
 | Copy the masked columns and rely on masking in the warehouse | Masking is bypassed by anyone with `UNMASK` or a careless view. Data the warehouse does not hold cannot leak through the APIs. |
-| `public_id` as the fact's degenerate key | 16-byte random values compress poorly and break columnstore segment elimination |
+| The ERP `id` as the dimensions' business key | Sequential integers reveal volumes and invite enumeration, and they break the ERP's rule that `id` is never exposed outside the system. `public_id` costs nothing extra in tables this small. |
 
 ## Consequences
 
 - **The warehouse cannot run below DTU Standard S3**, in Development as well,
   because columnstore is unavailable there. This constrains OD02/OD09 sizing
   and the OD15 budget.
+- **Extraction must resolve foreign keys to `public_id`.** ERP rows point at
+  their parents by `id` (for example `orders.customer_id`). Each ADF source
+  query therefore joins every foreign key to its parent to fetch the
+  parent's `public_id`. These are joins on primary keys, so they are cheap,
+  but there is one per foreign key on every extract.
 - **A partition maintenance procedure is mandatory**, not optional. If it
   stops running, new data accumulates in the rightmost partition, and the
   next split has to move it.

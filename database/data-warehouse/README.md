@@ -1,11 +1,25 @@
 # Data warehouse — WS07
 
 The analytical model built from ERP operational data (PLAN.md section 10).
-**Designed, not built.** The model, index strategy and partitioning are in
+The model, index strategy and partitioning are in
 [ADR-0006](../../docs/architecture/architecture-decisions/0006-data-warehouse-model-and-storage.md)
-(Proposed). No `.sqlproj` or SQL files exist yet. They wait on row counts
-from the source ERP and on the OD09 service tier, both of which decide the
-partition granularity.
+(Proposed).
+
+**Batch 1 is built:** the `rcd_dw` project, the `dw`, `staging` and
+`reporting` schemas, the 13 conformed dimensions with their business-key
+indexes, and the post-deployment script that seeds the unknown members,
+`dim_date`, `dim_plant` and `dim_currency`. The design is in
+[data-warehouse-dimensions.md](../../docs/architecture/data-warehouse-dimensions.md),
+and the diagrams are in
+[data-warehouse-erd.md](../../docs/diagrams/data-warehouse-erd.md).
+
+**Batch 2 is not built yet:** facts, junk dimensions, partition functions
+and columnstore. It waits on row counts from the source ERP and on the OD09
+service tier, both of which decide the partition granularity.
+
+```bash
+dotnet build ../rcd.sln              # builds rcd_erp and rcd_dw
+```
 
 A separate project from [../operational-erp/](../operational-erp/) per
 ADR-0004, under the same `database/` tree and following the same SSDT folder
@@ -38,12 +52,12 @@ The reasons behind every choice below are in ADR-0006.
 | Dimension | Source | SCD |
 |---|---|---|
 | `dim_date` | generated, key `yyyymmdd` | — |
-| `dim_customer` | `master.customers` | 2 on segment, ltv_tier, state, city, preferred_channel |
-| `dim_product` | `master.products` + `master.suppliers` | 2 on category, subcategory, brand, supplier |
+| `dim_customer` | `master.customers` | 2 on segment, ltv_tier, country, state, city, preferred_channel |
+| `dim_product` | `master.products` + `master.suppliers` | 2 on category, subcategory, brand, supplier, cost, price, currency |
 | `dim_supplier` | `master.suppliers` | 1 |
 | `dim_store` | `master.stores` | 1 |
 | `dim_warehouse` | `master.warehouses` | 1 |
-| `dim_employee` | `human_resources.employees` | 2 on department, role, level, location, manager |
+| `dim_employee` | `human_resources.employees` | 2 on department, role, level, location, country, manager |
 | `dim_plant` | distinct `factory` values | 1 |
 | `dim_machine` | `manufacturing.machines` | 1 |
 | `dim_account` | `finance.accounts` | 1 |
@@ -100,8 +114,11 @@ and the APIs read the warehouse. Loading any of them is an OD17 decision.
 - `dim_<entity>`, `fact_<process>`. Lower case with underscores, matching the
   ERP project's existing object naming.
 - **Every dimension has an integer surrogate key `<entity>_key`** (DW-002).
-  The business key, the ERP `id`, is kept as an attribute and never used as
-  the foreign key.
+  The business key is the ERP row's `public_id`, kept as an attribute and
+  never used as the foreign key.
+- **The ERP's internal `id` is never loaded**, in dimensions or facts. It is
+  the ERP's own key and must not leave it. References to other source
+  entities use their `public_id` too, for example `supplier_public_id`.
 - **Every dimension has an unknown member at key `-1`**, so a fact with a
   missing or late-arriving dimension value still loads. Facts are never
   silently dropped and foreign keys are never left null.
@@ -113,8 +130,9 @@ and the APIs read the warehouse. Loading any of them is an OD17 decision.
   - `sample_size` and `defects_found`, not `pass_rate`.
 
   Views compute ratios from the summed parts.
-- **Facts keep the ERP `id` as an `INT` degenerate key, never `public_id`.**
-  GUIDs compress badly in columnstore.
+- **Whether a fact carries its source row's `public_id`** as a degenerate key
+  is decided per fact in batch 2. GUIDs compress badly in columnstore, so
+  the alternative is no source identifier at all.
 - Date and time dimensions use meaningful integer keys (`yyyymmdd`), so
   partitioning and range queries work without a join.
 - **The SCD type goes in each dimension's file header** (DW-004). The test

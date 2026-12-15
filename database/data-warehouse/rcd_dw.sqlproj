@@ -1,0 +1,84 @@
+<Project DefaultTargets="Build">
+  <Sdk Name="Microsoft.Build.Sql" Version="2.4.0" />
+  <PropertyGroup>
+    <Name>rcd_dw</Name>
+    <ProjectGuid>{BE16BEBD-87F6-4FEA-B94A-24BA4EC366CD}</ProjectGuid>
+
+    <!-- Target platform: Azure SQL Database, where the warehouse runs (PLAN.md
+         section 10.2, EP07-S02). The build fails on anything Azure SQL
+         Database does not support.
+
+         Columnstore, which the fact tables will use, needs DTU Standard S3 or
+         above, DTU Premium, or any vCore tier (ADR-0006).
+
+         The lab runs SQL Server in a container, not Azure. Deploying this
+         dacpac there needs SqlPackage's
+           /p:AllowIncompatiblePlatform=true -->
+    <DSP>Microsoft.Data.Tools.Schema.Sql.SqlAzureV12DatabaseSchemaProvider</DSP>
+
+    <ModelCollation>1033, CI</ModelCollation>
+    <TargetDatabase>rcd_dw</TargetDatabase>
+
+    <!-- Deploying is NOT `dotnet publish` on its own. As in rcd_erp.sqlproj,
+         UseSqlPublish must be a global property on the command line, or the
+         command succeeds and deploys nothing:
+
+           dotnet publish -c Release \
+             -p:UseSqlPublish=true \
+             -p:SqlPublishProfilePath=<a .publish.xml profile> -->
+
+    <!-- Explicit, ordered Build items rather than a glob: schemas first, then
+         tables, then their indexes. There is no ProjectReference to rcd_erp:
+         Azure Data Factory moves the data and neither database queries the
+         other (ADR-0004). -->
+    <EnableDefaultSqlItems>false</EnableDefaultSqlItems>
+  </PropertyGroup>
+
+  <ItemGroup Label="Schemas">
+    <Build Include="Security\dw.sql" />
+    <Build Include="Security\staging.sql" />
+    <Build Include="Security\reporting.sql" />
+  </ItemGroup>
+
+  <!-- Seeded by the post-deployment script, not loaded from the ERP. -->
+  <ItemGroup Label="Seeded dimensions">
+    <Build Include="Tables\Dimensions\dw.dim_date.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_plant.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_currency.sql" />
+  </ItemGroup>
+
+  <!-- SCD Type 2: one row per version. -->
+  <ItemGroup Label="Type 2 dimensions">
+    <Build Include="Tables\Dimensions\dw.dim_customer.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_product.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_employee.sql" />
+  </ItemGroup>
+
+  <!-- SCD Type 1: one row per business key, overwritten on change. -->
+  <ItemGroup Label="Type 1 dimensions">
+    <Build Include="Tables\Dimensions\dw.dim_supplier.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_store.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_warehouse.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_machine.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_account.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_card.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_campaign.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Indexes">
+    <Build Include="Indexes\dw.dim_customer.indexes.sql" />
+    <Build Include="Indexes\dw.dim_product.indexes.sql" />
+    <Build Include="Indexes\dw.dim_employee.indexes.sql" />
+    <Build Include="Indexes\dw.dim_supplier.indexes.sql" />
+    <Build Include="Indexes\dw.dim_store.indexes.sql" />
+    <Build Include="Indexes\dw.dim_warehouse.indexes.sql" />
+    <Build Include="Indexes\dw.dim_machine.indexes.sql" />
+    <Build Include="Indexes\dw.dim_account.indexes.sql" />
+    <Build Include="Indexes\dw.dim_card.indexes.sql" />
+    <Build Include="Indexes\dw.dim_campaign.indexes.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PostDeploy Include="PostDeployment\Script.PostDeployment.sql" />
+  </ItemGroup>
+</Project>

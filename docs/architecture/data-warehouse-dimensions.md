@@ -45,8 +45,7 @@ needs SqlPackage's `/p:AllowIncompatiblePlatform=true`.
 | Column | Type | Meaning |
 |---|---|---|
 | `<entity>_key` | `INT IDENTITY` | Surrogate key and clustered primary key. `-1` is the unknown member, inserted with `IDENTITY_INSERT`. |
-| `<entity>_id` | `INT` | Business key: the ERP `id` |
-| `public_id` | `UNIQUEIDENTIFIER` | For API lookups. It is kept in dimensions, never in facts. |
+| `public_id` | `UNIQUEIDENTIFIER` | Business key: the ERP row's `public_id`. The load matches on it, and the APIs look rows up by it. |
 | `is_deleted` | `BIT` | 1 when the ERP row is soft-deleted (`status = 0`). The row is never removed, because facts still point at it. |
 | `row_hash` | `BINARY(32)` | SHA-256 of the tracked attributes, for cheap change detection in the load |
 | `loaded_at` | `DATETIME2(3)` | When the load last wrote the row, in UTC |
@@ -62,8 +61,16 @@ SCD Type 2 dimensions also have:
 Versions are daily. Several changes to a row on the same day collapse into
 one version.
 
+**The ERP's internal `id` is never loaded** (ADR-0006). ERP rows point at
+their parents by `id`, so each extract query joins every foreign key to its
+parent to fetch the parent's `public_id`. A reference from one dimension to
+another source entity is that entity's `public_id`, for example
+`supplier_public_id`.
+
 The seeded dimensions (`dim_date`, `dim_plant`, `dim_currency`) have no ERP
-source. They keep only their key, their attributes and `loaded_at`.
+source, so they have no `public_id`. They keep only their key, their
+attributes and `loaded_at`. Their business key is the value the ERP writes:
+`full_date`, `plant_name` (matching `factory`) and `currency_code`.
 
 ## Dimensions
 
@@ -78,7 +85,7 @@ source. They keep only their key, their attributes and `loaded_at`.
 
 **`dim_product`** — from `master.products` and `master.suppliers`.
 
-- Attributes: sku, name, category, subcategory, brand, supplier_id,
+- Attributes: sku, name, category, subcategory, brand, supplier_public_id,
   supplier_name, supplier_country, weight_kg, launched_on, is_active, cost,
   price, currency.
 - **`cost` and `price` are tracked as Type 2.** `sales.order_items` has no
@@ -88,7 +95,12 @@ source. They keep only their key, their attributes and `loaded_at`.
 **`dim_employee`** — from `human_resources.employees`.
 
 - Attributes: department, role, level, location, country, employment_type,
-  manager_employee_id (the manager's business key), hired_on.
+  manager_public_id (the manager's business key), hired_on.
+- **Type 2:** department, role, level, location, country,
+  manager_public_id.
+- **Type 1:** employment_type, hired_on.
+- `country` is Type 2 together with `location`. Someone who moves country
+  must keep the old country on the old version.
 - Name, email and salary are excluded, so reports identify employees by
   `public_id`. Loading names is an OD17 decision.
 
@@ -98,11 +110,11 @@ source. They keep only their key, their attributes and `loaded_at`.
 |---|---|---|
 | `dim_supplier` | `master.suppliers` | name, country, rating, lead_time_days, payment_terms, category |
 | `dim_store` | `master.stores` | name, region, country, city, store_type, opened_on, size_sqm. The manager is excluded: it is empty in the source. |
-| `dim_warehouse` | `master.warehouses` | name, location, country, capacity_m3, warehouse_type |
+| `dim_warehouse` | `master.warehouses` | name, location, country, capacity_m3, warehouse_type, manager_public_id (nullable) |
 | `dim_machine` | `manufacturing.machines` | machine_code, plant_name (flattened from `factory`), model, installed_on, is_active |
 | `dim_account` | `finance.accounts` | account_code, name, account_type, is_active |
 | `dim_card` | `finance.cards` | card_status, issued_on. The card code is excluded. Facts carry the cardholder as `customer_key`. |
-| `dim_campaign` | `marketing.campaigns` | name, campaign_type, channel, starts_on, ends_on, budget, actual_spend, currency, target_segment, campaign_status, owner_employee_id |
+| `dim_campaign` | `marketing.campaigns` | name, campaign_type, channel, starts_on, ends_on, budget, actual_spend, currency, target_segment, campaign_status, owner_public_id |
 
 ### Seeded
 

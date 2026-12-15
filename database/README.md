@@ -5,8 +5,8 @@ Two SQL database projects, one solution. Layout and target platforms per
 
 | Path | Workstream | Contents |
 |---|---|---|
-| [operational-erp/](operational-erp/) | WS03 | **Source** ERP OLTP schema — the only working code in the repository |
-| [data-warehouse/](data-warehouse/) | WS07 | Analytical star schema — designed in ADR-0006 (proposed), not built |
+| [operational-erp/](operational-erp/) | WS03 | **Source** ERP OLTP schema |
+| [data-warehouse/](data-warehouse/) | WS07 | Analytical star schema — designed in ADR-0006 (proposed); dimensions built, facts not yet |
 
 ```bash
 dotnet build rcd.sln                 # from this directory
@@ -49,11 +49,11 @@ names — the convention is for people, not for the toolchain.
 
 ## Current state
 
-`operational-erp` builds. `data-warehouse` has its model, index strategy
-and partitioning designed in
-[ADR-0006](../docs/architecture/architecture-decisions/0006-data-warehouse-model-and-storage.md),
-but no project file or SQL yet. Building waits on row counts per table and
-the OD09 service tier.
+Both projects build. `data-warehouse` is designed in
+[ADR-0006](../docs/architecture/architecture-decisions/0006-data-warehouse-model-and-storage.md).
+Its first batch is built: the project, its schemas and the 13 conformed
+dimensions. The facts and partitioning (batch 2) wait on row counts per
+table and the OD09 service tier.
 
 Neither database can be loaded with data: the project's data generator was
 never committed and has been removed. See
