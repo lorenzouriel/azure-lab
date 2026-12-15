@@ -138,6 +138,30 @@
 
   <ItemGroup Label="API views (after the tables they read)">
     <Build Include="Views\api.orders.sql" />
+    <Build Include="Views\api.order_items.sql" />
+    <Build Include="Views\api.payments.sql" />
+    <Build Include="Views\api.returns.sql" />
+    <Build Include="Views\api.customers.sql" />
+    <Build Include="Views\api.products.sql" />
+    <Build Include="Views\api.stores.sql" />
+    <Build Include="Views\api.suppliers.sql" />
+    <Build Include="Views\api.warehouses.sql" />
+    <Build Include="Views\api.accounts.sql" />
+    <Build Include="Views\api.cards.sql" />
+    <Build Include="Views\api.expenses.sql" />
+    <Build Include="Views\api.invoices.sql" />
+    <Build Include="Views\api.rcd_card_transactions.sql" />
+    <Build Include="Views\api.transactions.sql" />
+    <Build Include="Views\api.purchase_orders.sql" />
+    <Build Include="Views\api.shipments.sql" />
+    <Build Include="Views\api.stock_movements.sql" />
+    <Build Include="Views\api.machines.sql" />
+    <Build Include="Views\api.maintenance_events.sql" />
+    <Build Include="Views\api.production_runs.sql" />
+    <Build Include="Views\api.quality_checks.sql" />
+    <Build Include="Views\api.campaigns.sql" />
+    <Build Include="Views\api.leads.sql" />
+    <Build Include="Views\api.tickets.sql" />
   </ItemGroup>
 
   <ItemGroup Label="Roles (after the tables they grant on)">
