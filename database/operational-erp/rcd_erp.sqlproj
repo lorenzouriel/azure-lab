@@ -64,6 +64,7 @@
     <Build Include="Security\maintenance.sql" />
     <Build Include="Security\reporting.sql" />
     <Build Include="Security\security.sql" />
+    <Build Include="Security\api.sql" />
   </ItemGroup>
 
   <!-- Built first: the nine ERP tables hold foreign keys to these. -->
@@ -133,6 +134,10 @@
     <Build Include="Indexes\human_resources.employees.indexes.sql" />
     <Build Include="Indexes\human_resources.attendance.indexes.sql" />
     <Build Include="Indexes\human_resources.performance_reviews.indexes.sql" />
+  </ItemGroup>
+
+  <ItemGroup Label="API views (after the tables they read)">
+    <Build Include="Views\api.orders.sql" />
   </ItemGroup>
 
   <ItemGroup Label="Roles (after the tables they grant on)">
