@@ -51,38 +51,32 @@ GO
 -- rcd_api_reader: the read-only REST and GraphQL APIs (WS09)
 ------------------------------------------------------------
 -- PLAN.md section 12: read-only access is enforced in the database, not only
--- in the API. No access to human_resources; personal data stays masked.
+-- in the API. The APIs read only the api views: active rows, public
+-- identifiers, no masked columns, no human_resources data. The tables
+-- themselves are denied; the views still read them, because every schema is
+-- owned by dbo and SQL Server does not check rights on the tables a view
+-- reads when they have the same owner.
 CREATE ROLE [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[master]        TO [rcd_api_reader];
+GRANT SELECT ON SCHEMA::[api] TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[sales]         TO [rcd_api_reader];
+DENY INSERT, UPDATE, DELETE ON SCHEMA::[api] TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[finance]       TO [rcd_api_reader];
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[master]          TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[warehouse]     TO [rcd_api_reader];
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[sales]           TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[manufacturing] TO [rcd_api_reader];
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[finance]         TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[marketing]     TO [rcd_api_reader];
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[warehouse]       TO [rcd_api_reader];
 GO
-GRANT SELECT ON SCHEMA::[support]       TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[master]        TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[sales]         TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[finance]       TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[warehouse]     TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[manufacturing] TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[marketing]     TO [rcd_api_reader];
-GO
-DENY INSERT, UPDATE, DELETE ON SCHEMA::[support]       TO [rcd_api_reader];
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[manufacturing]   TO [rcd_api_reader];
 GO
 DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[human_resources] TO [rcd_api_reader];
+GO
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[marketing]       TO [rcd_api_reader];
+GO
+DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[support]         TO [rcd_api_reader];
 GO
 
 ------------------------------------------------------------
