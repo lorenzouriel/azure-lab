@@ -65,6 +65,7 @@
     <Build Include="Security\reporting.sql" />
     <Build Include="Security\security.sql" />
     <Build Include="Security\api.sql" />
+    <Build Include="Security\app.sql" />
   </ItemGroup>
 
   <!-- Built first: the nine ERP tables hold foreign keys to these. -->

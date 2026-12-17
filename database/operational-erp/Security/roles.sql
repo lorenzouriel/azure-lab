@@ -30,6 +30,9 @@ GRANT SELECT, INSERT, UPDATE ON SCHEMA::[marketing]       TO [rcd_app];
 GO
 GRANT SELECT, INSERT, UPDATE ON SCHEMA::[support]         TO [rcd_app];
 GO
+-- The stored procedures the backend calls.
+GRANT EXECUTE ON SCHEMA::[app] TO [rcd_app];
+GO
 DENY DELETE ON SCHEMA::[master]          TO [rcd_app];
 GO
 DENY DELETE ON SCHEMA::[sales]           TO [rcd_app];
