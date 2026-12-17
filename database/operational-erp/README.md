@@ -13,6 +13,7 @@ migration section does not reflect this yet.
 | `Tables/` | 28 tables, one file each, with their column descriptions |
 | `Indexes/` | One file per table: clustered, filtered unique and foreign key indexes |
 | `Security/` | Schemas and database roles |
+| `Views/` | 25 read-only `api` views, one file each |
 | `PostDeployment/` | Post-deployment script — reports the description count |
 | `Tests/` | Empty |
 
@@ -76,10 +77,31 @@ Each one gets, at deploy time:
 
 The history tables and views are not files in this project; SQL Server creates
 them from the `WITH (SYSTEM_VERSIONING ..., LEDGER ...)` clause. The deployed
-database therefore has 38 tables and 10 views.
+database therefore has 38 tables and 35 views: 10 ledger views and the 25 `api`
+views.
 
 Tables holding personal data (customers, employees, cards) are not ledger
 tables: their history could not be erased for an LGPD request.
+
+## API views
+
+The `api` schema holds 25 read-only views, one for each table except the three
+in `human_resources`. Each view has its table's name, for example `api.orders`.
+
+- **Active rows only:** soft deleted rows (`status = 0`) are left out.
+- **Public identifiers only:** `public_id` and `<name>_public_id` replace `id`
+  and the foreign keys.
+- **Left out:** masked columns and references to employees.
+- **Rows that belong to a deleted parent are hidden:** `order_items`,
+  `payments`, `invoices` and `shipments` with their order, `returns` with their
+  order line or order, `quality_checks` with their production run.
+- **Other references stay:** an order still shows its `customer_public_id`
+  after the customer is soft deleted, but `api.customers` no longer returns
+  that customer.
+
+The views are schema-bound: a column they use cannot be changed or dropped
+until the view is changed. Of the roles below, only `rcd_api_reader` can read
+them.
 
 ## Roles
 
@@ -90,10 +112,13 @@ users live in this project.
 | Role | For | Can | Cannot |
 |---|---|---|---|
 | `rcd_app` | ERP backend | Read, insert and update every business schema | `DELETE` anywhere: rows are soft deleted |
-| `rcd_api_reader` | Read-only REST and GraphQL APIs | Read every schema except `human_resources` | Write, or read `human_resources` |
+| `rcd_api_reader` | Read-only REST and GraphQL APIs | Read the `api` views | Write, or read any table directly |
 | `rcd_etl_reader` | Data Factory loading the warehouse | Read every business schema, including ledger views | Write |
 | `rcd_pii_reader` | Added on top of `rcd_app` | See the 8 masked columns unmasked | Read anything on its own |
 | `rcd_auditor` | Audit and finance control | Read `finance`, `sales` and `warehouse` with their history and ledger views; verify the ledger (`VIEW LEDGER CONTENT`) | Write, or read other schemas |
+
+`rcd_api_reader` can read the views without rights on the tables because every
+schema is owned by `dbo`. Giving a schema another owner would break that.
 
 Write and read limits are `DENY`, so they hold even if a user is also put in
 another role such as `db_datareader`. Members of `db_owner` bypass every `DENY`
@@ -125,7 +150,8 @@ Naming:
 
 ## Rules the backend needs to know
 
-- **Soft delete** is `status = 0`. Nothing filters deleted rows for you.
+- **Soft delete** is `status = 0`. Only the `api` views filter deleted rows;
+  queries on the tables must do it themselves.
 - **Uniqueness ignores deleted rows** for customer `email` and `cpf_or_cnpj`,
   employee `email`, one attendance record per employee per day, and one review
   per employee per period. Restoring a deleted row fails if another row has
@@ -142,15 +168,16 @@ Naming:
 - **Not enforced:** a return's `quantity` can exceed the quantity ordered.
 - **Personal data is masked** for every role except `rcd_pii_reader`.
   Masking changes only what a query returns: filters and joins still use the
-  real values, so `WHERE salary > 10000` works on masked data. **The APIs must
-  not let callers filter or sort on masked columns**, or values can be guessed.
+  real values, so `WHERE salary > 10000` works on masked data. **Do not let
+  callers filter or sort on masked columns**, or values can be guessed. The
+  `api` views leave these columns out.
 - **The backend's identity needs `rcd_pii_reader`** as well as `rcd_app` to
   read real customer and employee details.
 
 ## Not in the schema yet
 
-Partitioning, views, row-level security and stored
-procedures were removed in the redesign.
+Partitioning, row-level security and stored procedures were removed in the
+redesign.
 
 Ledger verification is not set up: `sp_verify_database_ledger` needs
 `ALLOW_SNAPSHOT_ISOLATION ON` and digests stored where they cannot be changed,
