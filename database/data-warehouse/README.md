@@ -8,14 +8,23 @@ The model, index strategy and partitioning are in
 **Batch 1 is built:** the `rcd_dw` project, the `dw`, `staging` and
 `reporting` schemas, the 13 conformed dimensions with their business-key
 indexes, and the post-deployment script that seeds the unknown members,
-`dim_date`, `dim_plant` and `dim_currency`. The design is in
+the calendar and the seed rows. The design is in
 [data-warehouse-dimensions.md](../../docs/architecture/data-warehouse-dimensions.md),
 and the diagrams are in
 [data-warehouse-erd.md](../../docs/diagrams/data-warehouse-erd.md).
 
-**Batch 2 is not built yet:** facts, junk dimensions, partition functions
-and columnstore. It waits on row counts from the source ERP and on the OD09
-service tier, both of which decide the partition granularity.
+**Batch 2, phase 1 is built:** the five junk dimensions, the six phase 1
+facts and their ordered clustered columnstore indexes.
+
+**Not built yet:**
+
+- partition functions and schemes, which wait on row counts from the source
+  ERP and on the OD09 service tier;
+- the phase 2 facts;
+- load procedures, reporting views, roles and tests.
+
+The project builds, but it has not been deployed to a database yet, so the
+post-deployment script is untested.
 
 ```bash
 dotnet build ../rcd.sln              # builds rcd_erp and rcd_dw
@@ -64,7 +73,16 @@ The reasons behind every choice below are in ADR-0006.
 | `dim_card` | `finance.cards` | 1 |
 | `dim_campaign` | `marketing.campaigns` | 1 |
 | `dim_currency` | the four currency codes | — |
-| junk dimensions | per-process statuses and channels, e.g. `dim_order_profile` | — |
+
+Junk dimensions hold combinations of low-cardinality flags and statuses:
+
+| Junk dimension | Holds | Filled by |
+|---|---|---|
+| `dim_order_profile` | channel, marketplace, order status, promo flag | the sales load, on demand |
+| `dim_card_txn_profile` | merchant category, transaction status | the card load, on demand |
+| `dim_movement_type` | movement type and its direction | post-deployment script |
+| `dim_run_profile` | run status, shift | post-deployment script |
+| `dim_attendance_status` | status, and whether it counts as worked | post-deployment script |
 
 `dim_employee` role-plays operator, inspector, technician, approver,
 reviewer, agent and owner. `dim_date` role-plays every secondary date. The
@@ -72,11 +90,12 @@ roles are views over the one table, not copies of it.
 
 ### Facts
 
-**Partitioning is provisional until row counts are known.**
+**The partitioning column is the provisional plan.** No fact is partitioned
+yet; row counts decide it.
 
 | Fact | Grain: one row per… | Storage | Partitioning | Phase |
 |---|---|---|---|---|
-| `fact_sales_line` | order item, with order shipping and tax allocated by `line_total` | ordered CCI | monthly | 1 |
+| `fact_sales_line` | order item, with order shipping and tax allocated by `net_amount` | ordered CCI | monthly | 1 |
 | `fact_stock_movement` | stock movement | ordered CCI | monthly | 1 |
 | `fact_inventory_snapshot` | product × warehouse × day | ordered CCI | monthly | 1 |
 | `fact_card_transaction` | card transaction attempt, declines included | ordered CCI | monthly | 1 |
@@ -89,6 +108,7 @@ roles are views over the one table, not copies of it.
 | `fact_quality_check` | quality check | ordered CCI | yearly or none | 2 |
 | `fact_expense` | expense claim | CCI or rowstore by volume | none | 2 |
 | `fact_maintenance_event` | maintenance work order | rowstore, page | none | 2 |
+| `fact_performance_review` | performance review | rowstore, page | none | 2 |
 | `fact_lead` | lead | CCI or rowstore by volume | none | 2 |
 | `fact_ticket` | support ticket | CCI or rowstore by volume | none | 2 |
 | `fact_shipment` | shipment (accumulating snapshot) | rowstore, page | none | 2 |
@@ -130,9 +150,15 @@ and the APIs read the warehouse. Loading any of them is an OD17 decision.
   - `sample_size` and `defects_found`, not `pass_rate`.
 
   Views compute ratios from the summed parts.
-- **Whether a fact carries its source row's `public_id`** as a degenerate key
-  is decided per fact in batch 2. GUIDs compress badly in columnstore, so
-  the alternative is no source identifier at all.
+- **Every fact carries its source row's `public_id`**, so tests can check its
+  grain and a row can be traced to the ERP. `fact_inventory_snapshot` has
+  none, because its rows are calculated.
+- **Foreign keys on facts are declared but disabled** (`NOCHECK`). They
+  document the star; tests check the keys.
+- **Every amount has a currency key beside it.** Never sum across currencies.
+  `fact_stock_movement.extended_cost` has none, because the ERP does not state
+  its currency.
+- **0/1 flags on facts are `TINYINT`**, because `SUM` does not accept `BIT`.
 - Date and time dimensions use meaningful integer keys (`yyyymmdd`), so
   partitioning and range queries work without a join.
 - **The SCD type goes in each dimension's file header** (DW-004). The test
@@ -210,7 +236,10 @@ Open items that block acceptance of ADR-0006:
 - the OD09 service tier;
 - OD10 load frequency;
 - an exchange-rate source;
-- how long orders, payments, invoices and returns stay open.
+- how long orders, payments, invoices and returns stay open;
+- the time zone of the ERP's event timestamps;
+- whether pending card transactions are updated in place;
+- whether cancelled and scrapped runs count in plant yield.
 
 ## Security
 

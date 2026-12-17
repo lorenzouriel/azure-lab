@@ -88,15 +88,19 @@ on `dim_employee`, `owner_public_id` on `dim_campaign`.
 | `dim_currency` | the four codes | — | |
 | Junk dimensions | statuses and channels per process | — | For example, `dim_order_profile` holds channel, marketplace, order_status and has_promo. |
 
-**Facts carry no ERP `id` either.** Whether a fact carries the source row's
-`public_id` as a degenerate key is decided per fact in batch 2, once volumes
-are known. The alternative is no source identifier at all. The trade-off:
+**Facts carry no ERP `id` either. They carry the source row's `public_id`**
+as a degenerate key, so tests can check grain uniqueness and any row can be
+traced back to the ERP. The cost is 16 random bytes per row that barely
+compress in columnstore, about 1.6 GB per 100M rows. Two exceptions:
 
-- **`public_id` on the fact:** 16 random bytes per row that barely compress
-  in columnstore, about 1.6 GB per 100M rows.
-- **No source identifier:** reloads still work, because they replace whole
-  partitions. But testing grain uniqueness and tracing a row back to the
-  ERP get harder.
+- `fact_sales_line` also carries `order_public_id`, to count orders and
+  compute the average order value. It pays the cost twice.
+- `fact_inventory_snapshot` carries none: its rows are calculated and have
+  no single source row.
+
+**Foreign keys on facts are declared but disabled** (`NOCHECK`). They
+document the star for people and tools, and add no cost to loads. The
+database does not enforce them, so the tests in Validation do.
 
 ### 2. Facts, each with a declared grain
 
@@ -105,7 +109,7 @@ yield, overtime, card decline rate and warehouse position:
 
 | Fact | Grain: one row per… | Type |
 |---|---|---|
-| `fact_sales_line` | order item. Order shipping and tax are allocated to lines in proportion to `line_total`. | transaction |
+| `fact_sales_line` | order item. Order shipping and tax are allocated to lines in proportion to `net_amount` (the ERP's `line_total`). | transaction |
 | `fact_stock_movement` | stock movement, measured by `signed_quantity` | transaction |
 | `fact_inventory_snapshot` | product × warehouse × day (monthly if daily is too large) | periodic snapshot |
 | `fact_card_transaction` | card transaction attempt, declines included | transaction |
@@ -121,6 +125,7 @@ yield, overtime, card decline rate and warehouse position:
 - `fact_expense`
 - `fact_quality_check`
 - `fact_maintenance_event`
+- `fact_performance_review`
 - `fact_lead`
 - `fact_ticket`
 
@@ -132,7 +137,14 @@ yield, overtime, card decline rate and warehouse position:
 - `sample_size` and `defects_found`, not `pass_rate`
 - attempt and decline flags, not a decline rate
 
-Views compute each ratio from the summed parts.
+Views compute each ratio from the summed parts. Unit prices and unit costs
+are left out for the same reason: they are an amount divided by a quantity.
+
+**Every amount has its currency beside it**, as a key to `dim_currency`.
+Product cost is in the product's currency, which can differ from the order's,
+so `fact_sales_line` has both `currency_key` and `cost_currency_key`. Margin is
+valid only where the two match. The exception is
+`fact_stock_movement.extended_cost`: the ERP does not state its currency.
 
 ### 3. Index strategy
 
@@ -150,8 +162,13 @@ Views compute each ratio from the summed parts.
   `WHERE is_current = 1` serves the load's lookup.
 - **Loads use batches of at least 102,400 rows.** No `UPDATE` or `DELETE`
   runs against a columnstore fact.
+- **`fact_production_run` and `fact_attendance` are columnstore for now.**
+  Either becomes rowstore if its row count stays under about 1M.
 
 ### 4. Partitioning
+
+**Not built yet.** The phase 1 facts have a single partition. The design below
+is applied once row counts and the service tier are known.
 
 Partitioning is for manageability. Ordered columnstore already skips
 rowgroups on a date filter, so partitioning adds little read speed. It
@@ -236,6 +253,8 @@ These are not loaded:
 | A separate fact for the order header | Splits one business process across two tables of different grain. Allocating shipping and tax to lines keeps sales reporting on one table. |
 | Rowstore B-tree facts with page compression | Several times larger, and no batch mode on the aggregate scans that dominate warehouse queries |
 | Copy the masked columns and rely on masking in the warehouse | Masking is bypassed by anyone with `UNMASK` or a careless view. Data the warehouse does not hold cannot leak through the APIs. |
+| Facts with no source identifier | Saves about 1.6 GB per 100M rows, and reloads would still work because they replace whole partitions. But a duplicated row could not be detected, nor any row traced to the ERP. |
+| Enforced foreign keys on facts | Every load would pay to check every key, on tables the load has already resolved to a dimension row or `-1` |
 | The ERP `id` as the dimensions' business key | Sequential integers reveal volumes and invite enumeration, and they break the ERP's rule that `id` is never exposed outside the system. `public_id` costs nothing extra in tables this small. |
 
 ## Consequences
@@ -260,6 +279,18 @@ These are not loaded:
   the version current at the event date. A fact loaded with a key that was
   current at load time, rather than at the event date, is a silent error.
   Tests must check for it.
+- **Nothing in the database stops an orphan fact key.** The foreign keys are
+  disabled, so a load bug shows up only when the tests run.
+- **Sales and stock value use the cost known to the warehouse.** The ERP keeps
+  no cost history, so events from before the first load get the cost as of
+  that load.
+- **Net sales will not match `orders.subtotal`** in generated data. The
+  warehouse follows the order lines.
+- **Net stock across warehouses can be understated.** The ERP records a
+  transfer only as leaving and has no opening balance, so `on_hand_qty` can be
+  negative.
+- **`fact_attendance` holds health data** (`sick_leave`). Reporting views must
+  not show it per person.
 - **Downstream consumers lose the personal fields.** The APIs and RAG
   pipeline cannot serve them from the warehouse. If a use case needs them,
   it is an OD17 decision, not a schema change.
@@ -277,6 +308,14 @@ These are not loaded:
    is acceptable.
 5. How long an order, payment, invoice or return stays open, which sets the
    reload window N.
+6. The time zone of `ordered_at`, `moved_at`, `posted_at` and `started_at`,
+   which the ERP does not state. It decides the day, and so the partition, a
+   row lands on.
+7. Whether a pending card transaction is updated in place. This ADR treats card
+   transactions as append-only; if pending rows change, the card fact joins
+   the facts that reload recent months.
+8. Whether cancelled and scrapped runs count in plant yield. The fact supports
+   both.
 
 ## Validation
 
@@ -291,5 +330,7 @@ These are not loaded:
 - **Tests in `database/data-warehouse/Tests/`** assert:
   - grain uniqueness per fact;
   - no null foreign keys;
+  - exactly one of `is_approved`, `is_declined` and `is_pending` is 1 on each
+    card transaction;
   - every fact key resolves to a dimension row, the unknown member included;
   - SCD Type 2 keys match the version valid at the event date.

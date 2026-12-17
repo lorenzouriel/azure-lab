@@ -3,7 +3,9 @@
 Delivers EP07-S02 (create the warehouse SQL project) and EP07-S03 (conformed
 dimensions). Implements the dimension half of
 [ADR-0006](architecture-decisions/0006-data-warehouse-model-and-storage.md).
-Facts, junk dimensions and partitioning follow in batch 2.
+Facts and junk dimensions are batch 2: see the
+[warehouse README](../../database/data-warehouse/README.md). Partitioning
+follows once row counts are known.
 
 ## Why dimensions can be built now
 

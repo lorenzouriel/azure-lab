@@ -4,16 +4,21 @@ The star schema from
 [ADR-0006](../architecture/architecture-decisions/0006-data-warehouse-model-and-storage.md).
 Dimension columns follow the batch 1 design in
 [data-warehouse-dimensions.md](../architecture/data-warehouse-dimensions.md).
-
-**Fact columns and junk dimensions are provisional** until batch 2 designs
-them.
+The stars show the phase 1 facts and junk dimensions as built in
+`database/data-warehouse/Tables/`.
 
 **No ERP `id` appears anywhere in the warehouse** (ADR-0006). Dimensions use
-the ERP `public_id` as their business key. Whether a fact carries its source
-row's `public_id`, or no source identifier at all, is decided in batch 2.
+the ERP `public_id` as their business key. Facts carry the `public_id` of their
+source row, except `fact_inventory_snapshot`, whose rows are calculated.
+
+**The relationships are declared but not enforced.** The foreign keys on the
+facts are disabled, and tests check them instead.
 
 All tables are in the `dw` schema. Types are simplified for Mermaid: `int`
-stands for `INT`, `decimal` for the `DECIMAL` precision of the source column.
+stands for `INT`, and `decimal` for any `DECIMAL` precision. Every fact also has
+a `loaded_at` column, not shown.
+
+"Partition key" marks the planned key: the facts are not partitioned yet.
 
 Each diagram shows a dimension's key columns once, in the shared dimensions
 section, and only its key in the stars after that.
@@ -36,9 +41,9 @@ dimension takes in that fact: for example, `fact_gl_transaction` refers to
 
 | Fact | Phase | date | customer | product | supplier | store | warehouse | employee | plant | machine | account | card | campaign | currency |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `fact_sales_line` | 1 | ✓ | ✓ | ✓ | | ✓ | | | | | | | | ✓ |
+| `fact_sales_line` | 1 | ✓ | ✓ | ✓ | | ✓ | | | | | | | | 2 |
 | `fact_stock_movement` | 1 | ✓ | | ✓ | | | ✓ | | | | | | | |
-| `fact_inventory_snapshot` | 1 | ✓ | | ✓ | | | ✓ | | | | | | | |
+| `fact_inventory_snapshot` | 1 | ✓ | | ✓ | | | ✓ | | | | | | | ✓ |
 | `fact_card_transaction` | 1 | ✓ | ✓ | | | | | | | | | ✓ | | ✓ |
 | `fact_production_run` | 1 | ✓ | | ✓ | | | | ✓ | ✓ | | | | | |
 | `fact_attendance` | 1 | ✓ | | | | | | ✓ | | | | | | |
@@ -80,6 +85,7 @@ erDiagram
         tinyint day_of_month
         tinyint day_of_week
         varchar day_name
+        smallint iso_year
         tinyint iso_week
         bit is_weekend
     }
@@ -217,6 +223,7 @@ erDiagram
     dim_product     ||--o{ fact_sales_line : "product sold"
     dim_store       ||--o{ fact_sales_line : "sold at"
     dim_currency    ||--o{ fact_sales_line : "in currency"
+    dim_currency    ||--o{ fact_sales_line : "cost currency"
     dim_order_profile ||--o{ fact_sales_line : "order profile"
 
     fact_sales_line {
@@ -225,17 +232,17 @@ erDiagram
         int product_key FK
         int store_key FK
         smallint currency_key FK
+        smallint cost_currency_key FK "of cost_amount"
         int order_profile_key FK
-        uniqueidentifier order_item_public_id "degenerate, or none: batch 2"
+        uniqueidentifier order_public_id "count distinct for orders"
+        uniqueidentifier order_item_public_id "source row"
         int quantity
-        decimal unit_price
         decimal gross_amount
         decimal discount_amount
         decimal net_amount
         decimal allocated_shipping
         decimal allocated_tax
-        decimal unit_cost "from dim_product version"
-        decimal cost_amount
+        decimal cost_amount "nullable, from dim_product version"
     }
     dim_order_profile {
         int order_profile_key PK "junk dimension"
@@ -250,6 +257,8 @@ erDiagram
     dim_store { int store_key PK }
     dim_currency { smallint currency_key PK }
 ```
+
+Margin is valid only where `cost_currency_key` equals `currency_key`.
 
 ## Inventory
 
@@ -269,33 +278,35 @@ erDiagram
     dim_date      ||--o{ fact_inventory_snapshot : "snapshot date"
     dim_product   ||--o{ fact_inventory_snapshot : "product"
     dim_warehouse ||--o{ fact_inventory_snapshot : "at warehouse"
+    dim_currency  ||--o{ fact_inventory_snapshot : "value currency"
 
     fact_stock_movement {
         int movement_date_key FK "partition key"
         int product_key FK
         int warehouse_key FK
-        tinyint movement_type_key FK
-        uniqueidentifier stock_movement_public_id "degenerate, or none: batch 2"
+        smallint movement_type_key FK
+        uniqueidentifier stock_movement_public_id "source row"
         int quantity "always positive"
         int signed_quantity "sums to net position"
-        decimal unit_cost
-        decimal extended_cost
+        decimal extended_cost "currency not stated in the ERP"
     }
     fact_inventory_snapshot {
         int snapshot_date_key FK "partition key"
         int product_key FK
         int warehouse_key FK
+        smallint value_currency_key FK
         int on_hand_qty "semi-additive"
-        decimal on_hand_value "semi-additive"
+        decimal on_hand_value "semi-additive, nullable"
     }
     dim_movement_type {
-        tinyint movement_type_key PK
+        smallint movement_type_key PK
         varchar movement_type
-        smallint direction "+1 or -1"
+        smallint direction "+1 or -1, 0 if unknown"
     }
     dim_date { int date_key PK }
     dim_product { int product_key PK }
     dim_warehouse { int warehouse_key PK }
+    dim_currency { smallint currency_key PK }
 ```
 
 Snapshot measures are **semi-additive**: they sum across products and
@@ -305,7 +316,8 @@ instead.
 ## RCD Card
 
 **Grain:** one row per card transaction attempt, declines included, so the
-decline rate is `SUM(is_declined) / COUNT(*)`.
+decline rate is `SUM(is_declined) * 1.0 / COUNT(*)`. `amount` includes every
+attempt: money spent is `SUM(amount * is_approved)`.
 
 ```mermaid
 erDiagram
@@ -321,7 +333,7 @@ erDiagram
         int customer_key FK "via the card"
         smallint currency_key FK
         int card_txn_profile_key FK
-        uniqueidentifier card_transaction_public_id "degenerate, or none: batch 2"
+        uniqueidentifier card_transaction_public_id "source row"
         decimal amount
         tinyint is_approved
         tinyint is_declined
@@ -341,7 +353,7 @@ erDiagram
 ## Manufacturing
 
 **Grain:** one row per production run. Plant yield is
-`SUM(actual_qty) / SUM(planned_qty)`, never an average of `yield_pct`.
+`SUM(actual_qty) * 1.0 / SUM(planned_qty)`, never an average of `yield_pct`.
 
 ```mermaid
 erDiagram
@@ -357,7 +369,7 @@ erDiagram
         int plant_key FK
         int operator_employee_key FK
         int run_profile_key FK
-        uniqueidentifier production_run_public_id "degenerate, or none: batch 2"
+        uniqueidentifier production_run_public_id "source row"
         int planned_qty
         int actual_qty
         tinyint is_completed
@@ -386,16 +398,16 @@ erDiagram
     dim_attendance_status ||--o{ fact_attendance : "status"
 
     fact_attendance {
-        int work_date_key FK
+        int work_date_key FK "partition key"
         int employee_key FK
-        tinyint attendance_status_key FK
-        uniqueidentifier attendance_public_id "degenerate, or none: batch 2"
-        decimal hours_worked
+        smallint attendance_status_key FK
+        uniqueidentifier attendance_public_id "source row"
+        decimal hours_worked "overtime included"
         decimal overtime_h
-        tinyint is_present
+        tinyint is_worked "present, late or remote"
     }
     dim_attendance_status {
-        tinyint attendance_status_key PK
+        smallint attendance_status_key PK
         varchar attendance_status
         bit counts_as_worked
     }
