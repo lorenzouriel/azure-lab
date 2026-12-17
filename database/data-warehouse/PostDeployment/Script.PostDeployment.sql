@@ -4,7 +4,9 @@ Post-deployment script for rcd_dw. Runs after every deployment.
 Seeds what the loads rely on:
   1. The unknown member, key -1, of every dimension.
   2. dim_date, 2015-01-01 to 2035-12-31.
-  3. dim_plant and dim_currency.
+  3. dim_plant, dim_currency, dim_movement_type, dim_run_profile and
+     dim_attendance_status. The loads fill dim_order_profile and
+     dim_card_txn_profile.
 
 Every insert is guarded by NOT EXISTS, so running it again changes nothing.
 Existing rows are never updated: to change a seed value, change it in a
@@ -190,6 +192,56 @@ BEGIN
 END
 GO
 
+IF NOT EXISTS (SELECT 1 FROM [dw].[dim_order_profile] WHERE [order_profile_key] = -1)
+BEGIN
+    SET IDENTITY_INSERT [dw].[dim_order_profile] ON;
+    INSERT INTO [dw].[dim_order_profile]
+        ([order_profile_key], [channel], [marketplace], [order_status], [has_promo])
+    VALUES (-1, 'Unknown', 'Unknown', 'Unknown', 0);
+    SET IDENTITY_INSERT [dw].[dim_order_profile] OFF;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dw].[dim_movement_type] WHERE [movement_type_key] = -1)
+BEGIN
+    SET IDENTITY_INSERT [dw].[dim_movement_type] ON;
+    INSERT INTO [dw].[dim_movement_type]
+        ([movement_type_key], [movement_type], [direction])
+    VALUES (-1, 'Unknown', 0);
+    SET IDENTITY_INSERT [dw].[dim_movement_type] OFF;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dw].[dim_card_txn_profile] WHERE [card_txn_profile_key] = -1)
+BEGIN
+    SET IDENTITY_INSERT [dw].[dim_card_txn_profile] ON;
+    INSERT INTO [dw].[dim_card_txn_profile]
+        ([card_txn_profile_key], [merchant_category], [card_transaction_status])
+    VALUES (-1, 'Unknown', 'Unknown');
+    SET IDENTITY_INSERT [dw].[dim_card_txn_profile] OFF;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dw].[dim_run_profile] WHERE [run_profile_key] = -1)
+BEGIN
+    SET IDENTITY_INSERT [dw].[dim_run_profile] ON;
+    INSERT INTO [dw].[dim_run_profile]
+        ([run_profile_key], [run_status], [shift])
+    VALUES (-1, 'Unknown', 'Unknown');
+    SET IDENTITY_INSERT [dw].[dim_run_profile] OFF;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dw].[dim_attendance_status] WHERE [attendance_status_key] = -1)
+BEGIN
+    SET IDENTITY_INSERT [dw].[dim_attendance_status] ON;
+    INSERT INTO [dw].[dim_attendance_status]
+        ([attendance_status_key], [attendance_status], [counts_as_worked])
+    VALUES (-1, 'Unknown', 0);
+    SET IDENTITY_INSERT [dw].[dim_attendance_status] OFF;
+END
+GO
+
 ------------------------------------------------------------
 -- 2. CALENDAR: dim_date, 2015-01-01 to 2035-12-31
 -- Independent of server settings:
@@ -244,7 +296,8 @@ WHERE NOT EXISTS (SELECT 1 FROM [dw].[dim_date] AS [x] WHERE [x].[date_key] = [d
 GO
 
 ------------------------------------------------------------
--- 3. SEED ROWS: plants and currencies
+-- 3. SEED ROWS: plants, currencies, movement types, run profiles and
+--    attendance statuses
 -- Matched by their business key, so the IDENTITY keys never matter.
 ------------------------------------------------------------
 
@@ -265,5 +318,38 @@ FROM (VALUES ('BRL', N'Brazilian real'),
 WHERE NOT EXISTS (SELECT 1 FROM [dw].[dim_currency] AS [c] WHERE [c].[currency_code] = [s].[currency_code]);
 GO
 
-PRINT 'rcd_dw post-deployment: unknown members, dim_date, dim_plant and dim_currency seeded.';
+-- direction mirrors signed_quantity in warehouse.stock_movements.
+INSERT INTO [dw].[dim_movement_type] ([movement_type], [direction])
+SELECT [s].[movement_type], [s].[direction]
+FROM (VALUES ('inbound',           1),
+             ('return',            1),
+             ('outbound',         -1),
+             ('transfer',         -1),
+             ('adjustment',       -1),
+             ('damage_write_off', -1)) AS [s]([movement_type], [direction])
+WHERE NOT EXISTS (SELECT 1 FROM [dw].[dim_movement_type] AS [m] WHERE [m].[movement_type] = [s].[movement_type]);
+GO
+
+-- All nine combinations the ERP allows.
+INSERT INTO [dw].[dim_run_profile] ([run_status], [shift])
+SELECT [r].[run_status], [h].[shift]
+FROM (VALUES ('completed'), ('cancelled'), ('scrapped')) AS [r]([run_status])
+CROSS JOIN (VALUES ('morning'), ('afternoon'), ('night')) AS [h]([shift])
+WHERE NOT EXISTS (SELECT 1 FROM [dw].[dim_run_profile] AS [p]
+                  WHERE [p].[run_status] = [r].[run_status] AND [p].[shift] = [h].[shift]);
+GO
+
+-- counts_as_worked follows the hours check on human_resources.attendance.
+INSERT INTO [dw].[dim_attendance_status] ([attendance_status], [counts_as_worked])
+SELECT [s].[attendance_status], [s].[counts_as_worked]
+FROM (VALUES ('present',    1),
+             ('late',       1),
+             ('remote',     1),
+             ('absent',     0),
+             ('sick_leave', 0),
+             ('holiday',    0)) AS [s]([attendance_status], [counts_as_worked])
+WHERE NOT EXISTS (SELECT 1 FROM [dw].[dim_attendance_status] AS [a] WHERE [a].[attendance_status] = [s].[attendance_status]);
+GO
+
+PRINT 'rcd_dw post-deployment: unknown members, calendar and seed rows in place.';
 GO

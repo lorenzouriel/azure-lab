@@ -65,6 +65,25 @@
     <Build Include="Tables\Dimensions\dw.dim_campaign.sql" />
   </ItemGroup>
 
+  <!-- Small combinations of flags and statuses. No business key, no SCD. -->
+  <ItemGroup Label="Junk dimensions">
+    <Build Include="Tables\Dimensions\dw.dim_order_profile.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_movement_type.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_card_txn_profile.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_run_profile.sql" />
+    <Build Include="Tables\Dimensions\dw.dim_attendance_status.sql" />
+  </ItemGroup>
+
+  <!-- Phase 1 facts (ADR-0006). After every dimension they refer to. -->
+  <ItemGroup Label="Facts">
+    <Build Include="Tables\Facts\dw.fact_sales_line.sql" />
+    <Build Include="Tables\Facts\dw.fact_stock_movement.sql" />
+    <Build Include="Tables\Facts\dw.fact_inventory_snapshot.sql" />
+    <Build Include="Tables\Facts\dw.fact_card_transaction.sql" />
+    <Build Include="Tables\Facts\dw.fact_production_run.sql" />
+    <Build Include="Tables\Facts\dw.fact_attendance.sql" />
+  </ItemGroup>
+
   <ItemGroup Label="Indexes">
     <Build Include="Indexes\dw.dim_customer.indexes.sql" />
     <Build Include="Indexes\dw.dim_product.indexes.sql" />
@@ -76,6 +95,12 @@
     <Build Include="Indexes\dw.dim_account.indexes.sql" />
     <Build Include="Indexes\dw.dim_card.indexes.sql" />
     <Build Include="Indexes\dw.dim_campaign.indexes.sql" />
+    <Build Include="Indexes\dw.fact_sales_line.indexes.sql" />
+    <Build Include="Indexes\dw.fact_stock_movement.indexes.sql" />
+    <Build Include="Indexes\dw.fact_inventory_snapshot.indexes.sql" />
+    <Build Include="Indexes\dw.fact_card_transaction.indexes.sql" />
+    <Build Include="Indexes\dw.fact_production_run.indexes.sql" />
+    <Build Include="Indexes\dw.fact_attendance.indexes.sql" />
   </ItemGroup>
 
   <ItemGroup>
